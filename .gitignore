@@ -9,3 +9,6 @@ dataset/raw/
 .mcp.json
 figma_make/
 .claude/
+docs/*.docx
+docs/*.pdf
+docs/hinh_anh/
