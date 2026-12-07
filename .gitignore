@@ -6,9 +6,7 @@ __pycache__/
 data_local/
 tools/*.jar
 dataset/raw/
-.mcp.json
-figma_make/
-.claude/
 docs/*.docx
+docs/*.pptx
 docs/*.pdf
 docs/hinh_anh/
