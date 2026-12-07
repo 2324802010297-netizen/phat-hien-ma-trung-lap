@@ -1,5 +1,6 @@
 import io
 import json
+import logging
 import os
 
 import pytest
@@ -19,11 +20,21 @@ def upload(data, name):
     return (io.BytesIO(data), name)
 
 
+API_KEY = "khoa-kiem-thu-123"
+
+
 @pytest.fixture
-def client(tmp_path, monkeypatch):
+def raw_client(tmp_path, monkeypatch):
+    monkeypatch.setenv("API_KEY", API_KEY)
     monkeypatch.setattr(web_app, "storage", LocalStorage(str(tmp_path)))
     web_app.app.config["TESTING"] = True
     return web_app.app.test_client()
+
+
+@pytest.fixture
+def client(raw_client):
+    raw_client.environ_base["HTTP_X_API_KEY"] = API_KEY
+    return raw_client
 
 
 def submit(client, ma, nhom, data, name="bai.py"):
@@ -132,3 +143,64 @@ def test_report_ma_khong_hop_le(client):
     assert client.get("/api/report/bt%2001").status_code == 400
     body = client.get("/api/report/chua_co").get_json()
     assert body["so_bai"] == 0 and body["cap_trung"] == []
+
+
+def test_health_va_trang_khong_can_key(raw_client):
+    for url in ("/health", "/", "/so-sanh", "/bao-cao"):
+        assert raw_client.get(url).status_code == 200
+
+
+@pytest.mark.parametrize("headers", [{}, {"X-API-Key": "sai"}, {"X-API-Key": ""}, {"X-API-Key": "khóa"}])
+def test_api_thieu_hoac_sai_key(raw_client, tmp_path, headers):
+    res = raw_client.get("/api/report/bt01", headers=headers)
+    assert res.status_code == 401
+    assert "API key" in res.get_json()["loi"]
+
+    res = raw_client.post("/api/submit", headers=headers, data={
+        "ma_bai_tap": "bt01", "nhom": "nhom1", "file": upload(sample("bai_goc.py"), "bai_goc.py")})
+    assert res.status_code == 401
+    assert os.listdir(tmp_path) == []
+
+    res = raw_client.post("/api/compare", headers=headers, data={
+        "file_a": upload(b"x = 1\n", "a.py"), "file_b": upload(b"x = 1\n", "b.py")})
+    assert res.status_code == 401
+
+
+def test_chua_dat_api_key_thi_tu_choi(client, monkeypatch):
+    monkeypatch.delenv("API_KEY")
+    res = client.get("/api/report/bt01")
+    assert res.status_code == 401
+    assert "chưa cấu hình" in res.get_json()["loi"]
+    monkeypatch.setenv("API_KEY", "")
+    assert client.get("/api/report/bt01", headers={"X-API-Key": ""}).status_code == 401
+
+
+def test_gioi_han_kich_thuoc(client):
+    assert web_app.app.config["MAX_CONTENT_LENGTH"] > 0
+    big = b"x = 1\n" * 120000
+    res = client.post("/api/compare", data={"file_a": upload(big, "a.py"), "file_b": upload(big, "b.py")})
+    assert res.status_code == 400
+
+
+def test_log_khong_chua_ma_nguon(client, caplog):
+    caplog.set_level(logging.INFO, logger=web_app.LOGGER_NAME)
+    source = sample("bai_goc.py")
+    submit(client, "bt01", "nhom1", source, "bai_goc.py")
+    client.post("/api/compare", data={
+        "file_a": upload(source, "bai_goc.py"),
+        "file_b": upload(sample("bai_doi_ten.py"), "bai_doi_ten.py"),
+    })
+    records = [r for r in caplog.records if r.name == web_app.LOGGER_NAME]
+    assert [r.hanh_dong for r in records] == ["submit", "compare"]
+    sub = records[0]
+    assert sub.ma_bai_tap == "bt01"
+    assert sub.so_token > 0 and sub.so_dau_van > 0 and sub.thoi_gian_ms >= 0
+    assert records[1].so_token > 0 and records[1].so_dau_van > 0
+
+    lines = [line.strip() for line in source.decode("utf-8").splitlines() if len(line.strip()) > 8]
+    for r in caplog.records:
+        text = r.getMessage() + " " + str(vars(r))
+        assert API_KEY not in text
+        assert "def " not in text
+        for line in lines:
+            assert line not in text

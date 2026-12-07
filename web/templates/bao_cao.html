@@ -16,7 +16,7 @@
     const ma = this.ma_bai_tap.value.trim();
     out.className = "thong-bao";
     out.textContent = "Đang tải...";
-    const res = await fetch("/api/report/" + encodeURIComponent(ma));
+    const res = await goiApi("/api/report/" + encodeURIComponent(ma));
     const data = await res.json();
     if (!res.ok) return hienLoi(out, data);
     out.innerHTML = "";

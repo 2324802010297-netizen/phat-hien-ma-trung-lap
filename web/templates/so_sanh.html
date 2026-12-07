@@ -39,7 +39,7 @@
     const fileB = this.file_b.files[0];
     out.className = "thong-bao";
     out.textContent = "Đang so sánh...";
-    const res = await fetch("/api/compare", {method: "POST", body: new FormData(this)});
+    const res = await goiApi("/api/compare", {method: "POST", body: new FormData(this)});
     const data = await res.json();
     if (!res.ok) return hienLoi(out, data);
     const vuot = data.do_tuong_dong >= data.nguong;

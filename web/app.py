@@ -1,14 +1,30 @@
+import hmac
 import itertools
+import logging
 import os
 import re
+import time
 
+from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from core.compare import matched_regions, similarity
-from core.tokenizer import CodeParseError
-from core.winnowing import fingerprint
+from core.normalizer import normalize
+from core.tokenizer import CodeParseError, tokenize
+from core.winnowing import fingerprint_tokens
 from web.storage import get_storage, make_document
+
+load_dotenv()
+
+LOGGER_NAME = "clone_detector"
+if os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING"):
+    from azure.monitor.opentelemetry import configure_azure_monitor
+
+    configure_azure_monitor(logger_name=LOGGER_NAME)
+
+logger = logging.getLogger(LOGGER_NAME)
+logger.setLevel(logging.INFO)
 
 K = int(os.environ.get("K", "12"))
 W = int(os.environ.get("W", "10"))
@@ -24,6 +40,19 @@ storage = get_storage()
 
 class InputError(Exception):
     pass
+
+
+@app.before_request
+def check_api_key():
+    if not request.path.startswith("/api/"):
+        return None
+    expected = os.environ.get("API_KEY", "")
+    if not expected:
+        return jsonify({"loi": "Máy chủ chưa cấu hình API key, không thể dùng API."}), 401
+    given = request.headers.get("X-API-Key", "")
+    if not hmac.compare_digest(given.encode("utf-8"), expected.encode("utf-8")):
+        return jsonify({"loi": "Thiếu hoặc sai API key (header X-API-Key)."}), 401
+    return None
 
 
 @app.errorhandler(InputError)
@@ -53,10 +82,10 @@ def read_code(field):
     if not source.strip():
         raise InputError(f"File {name} rỗng.")
     try:
-        fp = fingerprint(source, K, W)
+        tokens = normalize(tokenize(source))
     except CodeParseError:
         raise InputError(f"File {name} có lỗi cú pháp Python.")
-    return name, len(source.splitlines()), fp
+    return name, len(source.splitlines()), len(tokens), fingerprint_tokens(tokens, K, W)
 
 
 def read_name(field, label):
@@ -64,6 +93,12 @@ def read_name(field, label):
     if not NAME_PATTERN.match(value):
         raise InputError(f"{label} không hợp lệ (chỉ gồm chữ không dấu, số, '_' hoặc '-', tối đa 50 ký tự).")
     return value
+
+
+def log_event(action, start, **fields):
+    fields["thoi_gian_ms"] = round((time.perf_counter() - start) * 1000, 2)
+    text = " ".join(f"{key}={value}" for key, value in fields.items())
+    logger.info(f"{action} {text}", extra=dict(fields, hanh_dong=action))
 
 
 def summary(doc):
@@ -92,9 +127,10 @@ def health():
 
 @app.route("/api/submit", methods=["POST"])
 def api_submit():
+    start = time.perf_counter()
     ma_bai_tap = read_name("ma_bai_tap", "Mã bài tập")
     nhom = read_name("nhom", "Tên nhóm")
-    ten_file, so_dong, fp = read_code("file")
+    ten_file, so_dong, so_token, fp = read_code("file")
     doc = make_document(ma_bai_tap, nhom, ten_file, K, W, fp, so_dong)
 
     trung = []
@@ -107,6 +143,7 @@ def api_submit():
     trung.sort(key=lambda item: item["do_tuong_dong"], reverse=True)
 
     storage.save(doc)
+    log_event("submit", start, ma_bai_tap=ma_bai_tap, so_token=so_token, so_dau_van=len(fp), so_trung=len(trung))
     return jsonify({
         "id": doc["id"],
         "ma_bai_tap": ma_bai_tap,
@@ -118,13 +155,17 @@ def api_submit():
 
 @app.route("/api/compare", methods=["POST"])
 def api_compare():
-    name_a, _, fp_a = read_code("file_a")
-    name_b, _, fp_b = read_code("file_b")
+    start = time.perf_counter()
+    name_a, _, token_a, fp_a = read_code("file_a")
+    name_b, _, token_b, fp_b = read_code("file_b")
     regions = matched_regions(fp_a, fp_b)
+    score = round(similarity(fp_a, fp_b), 4)
+    log_event("compare", start, ma_bai_tap="", so_token=token_a + token_b,
+              so_dau_van=len(fp_a) + len(fp_b), do_tuong_dong=score)
     return jsonify({
         "file_a": name_a,
         "file_b": name_b,
-        "do_tuong_dong": round(similarity(fp_a, fp_b), 4),
+        "do_tuong_dong": score,
         "nguong": THRESHOLD,
         "dong_trung_a": regions["a"],
         "dong_trung_b": regions["b"],

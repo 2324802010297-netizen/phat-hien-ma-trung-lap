@@ -40,7 +40,10 @@ def winnow(hashes, w):
 
 
 def fingerprint(source_code, k, w):
-    tokens = normalize(tokenize(source_code))
+    return fingerprint_tokens(normalize(tokenize(source_code)), k, w)
+
+
+def fingerprint_tokens(tokens, k, w):
     if len(tokens) < k:
         return []
     grams = kgrams(tokens, k)

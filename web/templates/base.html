@@ -14,12 +14,23 @@
       <a href="{{ url_for('page_compare') }}">So sánh 2 file</a>
       <a href="{{ url_for('page_report') }}">Báo cáo</a>
     </nav>
+    <label class="api-key">API key <input type="password" id="api-key" autocomplete="off"></label>
   </header>
   <main>
     {% block content %}{% endblock %}
   </main>
   <footer>Hệ thống chỉ lưu dấu vân (giá trị băm), không lưu mã nguồn.</footer>
   <script>
+    const oKey = document.getElementById("api-key");
+    try { oKey.value = sessionStorage.getItem("api_key") || ""; } catch (e) {}
+    oKey.addEventListener("change", function () {
+      try { sessionStorage.setItem("api_key", oKey.value); } catch (e) {}
+    });
+    function goiApi(url, options) {
+      options = options || {};
+      options.headers = {"X-API-Key": oKey.value};
+      return fetch(url, options);
+    }
     function hienLoi(el, data) {
       el.className = "thong-bao loi";
       el.textContent = data.loi || "Có lỗi xảy ra.";

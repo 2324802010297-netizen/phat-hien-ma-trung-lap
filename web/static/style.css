@@ -26,3 +26,4 @@ pre:empty { display: none; }
 .trung { background: #ffe0b2; }
 .so-dong { display: inline-block; width: 3em; color: #999; user-select: none; }
 @media (max-width: 800px) { .hai-cot { grid-template-columns: 1fr; } }
+.api-key { flex-direction: row; align-items: center; margin-top: 8px; color: #fff; }
