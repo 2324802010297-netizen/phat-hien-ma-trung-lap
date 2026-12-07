@@ -9,12 +9,14 @@ Sản phẩm: (a) mô đun và công cụ dòng lệnh; (b) bộ dữ liệu 4 k
 Windows, PowerShell, VS Code. Python 3.11.9 trong .venv (kích hoạt: .venv\Scripts\Activate.ps1). Java 17.
 
 ## Phạm vi - bám sát 6 chương môn học, không làm ngoài lề
-- Ch.2 Nền tảng và phân loại: public cloud, mô hình PaaS.
-- Ch.3 Lưu trữ: dấu vân lưu trong Azure Cosmos DB (API NoSQL).
+Nền tảng triển khai (PHẦN 9-ALT): chuyển từ Azure sang Render + MongoDB Atlas vì nhóm không kích hoạt được Azure. Code Cosmos DB và Application Insights vẫn giữ, chỉ dùng khi có biến môi trường tương ứng.
+- Ch.2 Nền tảng và phân loại: public cloud, mô hình PaaS (Render) và cơ sở dữ liệu dạng dịch vụ (MongoDB Atlas).
+- Ch.3 Lưu trữ: dấu vân lưu trong MongoDB Atlas (NoSQL, gói M0 free, AWS Singapore), database clonedb, collection submissions và skeletons, index theo ma_bai_tap.
 - Ch.4 Bảo mật: không lưu mã gốc, HTTPS, API key, bí mật để trong biến môi trường.
-- Ch.5 Sử dụng dịch vụ: Flask chạy trên Azure App Service (PaaS).
-- Ch.6 Giám sát: Application Insights, endpoint /health, xử lý lỗi đầu vào.
-Công nghệ được phép: Python 3.11, tree-sitter, Flask, gunicorn, azure-cosmos, azure-monitor-opentelemetry, pandas, matplotlib, pytest, JPlag.
+- Ch.5 Sử dụng dịch vụ: Flask + gunicorn chạy trên Render Web Service (PaaS, gói free), cấu hình trong render.yaml.
+- Ch.6 Giám sát: log JSON một dòng ra stdout xem trên Render Logs, endpoint /health (kèm trạng thái kết nối database), UptimeRobot ping /health, xử lý lỗi đầu vào.
+Thứ tự chọn nơi lưu: MONGODB_URI, rồi COSMOS_ENDPOINT + COSMOS_KEY, rồi JSON local (data_local/).
+Công nghệ được phép: Python 3.11, tree-sitter, Flask, gunicorn, pymongo, mongomock (chỉ để test), azure-cosmos, azure-monitor-opentelemetry, pandas, matplotlib, pytest, JPlag.
 KHÔNG được làm: Docker, Kubernetes, Azure Functions, máy ảo/IaaS, Blob Storage, React/Vue hay framework giao diện, đăng ký/đăng nhập người dùng, AI/machine learning, ngôn ngữ khác ngoài Python, CI/CD, chuẩn hóa AST nâng cao (chỉ ghi vào hướng phát triển).
 Không tự thêm tính năng ngoài yêu cầu của phần đang làm.
 

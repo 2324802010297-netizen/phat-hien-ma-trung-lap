@@ -3,6 +3,7 @@ tree-sitter-python
 flask
 gunicorn
 azure-cosmos
+pymongo[srv]
 azure-monitor-opentelemetry
 python-dotenv
 pytest

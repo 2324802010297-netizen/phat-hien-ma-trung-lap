@@ -47,6 +47,9 @@ class LocalStorage:
         self.folder = folder
         os.makedirs(folder, exist_ok=True)
 
+    def ping(self):
+        return os.path.isdir(self.folder)
+
     def _path(self, ma_bai_tap):
         return os.path.join(self.folder, f"{ma_bai_tap}.json")
 
@@ -94,6 +97,10 @@ class CosmosStorage:
             id="skeletons", partition_key=PartitionKey(path="/ma_bai_tap")
         )
 
+    def ping(self):
+        self.container.read()
+        return True
+
     def list_by_assignment(self, ma_bai_tap):
         items = self.container.query_items(
             query="SELECT * FROM c WHERE c.ma_bai_tap = @ma",
@@ -118,7 +125,46 @@ class CosmosStorage:
         self.skeletons.upsert_item(_clean(doc, SKELETON_FIELDS))
 
 
+class MongoStorage:
+    kind = "mongodb"
+
+    def __init__(self, uri, client=None):
+        if client is None:
+            from pymongo import MongoClient
+
+            client = MongoClient(uri, serverSelectionTimeoutMS=5000)
+        self.client = client
+        database = client["clonedb"]
+        self.container = database["submissions"]
+        self.skeletons = database["skeletons"]
+        self.container.create_index("ma_bai_tap")
+        self.skeletons.create_index("ma_bai_tap", unique=True)
+
+    def ping(self):
+        self.client.admin.command("ping")
+        return True
+
+    def list_by_assignment(self, ma_bai_tap):
+        items = self.container.find({"ma_bai_tap": ma_bai_tap}, {"_id": 0})
+        return [_clean(item) for item in items]
+
+    def save(self, doc):
+        self.container.insert_one(_clean(doc))
+
+    def get_skeleton(self, ma_bai_tap):
+        item = self.skeletons.find_one({"ma_bai_tap": ma_bai_tap}, {"_id": 0})
+        if item is None:
+            return None
+        return _clean(item, SKELETON_FIELDS)
+
+    def save_skeleton(self, doc):
+        self.skeletons.replace_one({"ma_bai_tap": doc["ma_bai_tap"]}, _clean(doc, SKELETON_FIELDS), upsert=True)
+
+
 def get_storage():
+    uri = os.environ.get("MONGODB_URI")
+    if uri:
+        return MongoStorage(uri)
     endpoint = os.environ.get("COSMOS_ENDPOINT")
     key = os.environ.get("COSMOS_KEY")
     if endpoint and key:

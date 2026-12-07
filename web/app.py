@@ -1,9 +1,12 @@
 import hmac
 import itertools
+import json
 import logging
 import os
 import re
+import sys
 import time
+from datetime import datetime, timezone
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
@@ -25,6 +28,9 @@ if os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING"):
 
 logger = logging.getLogger(LOGGER_NAME)
 logger.setLevel(logging.INFO)
+stdout_handler = logging.StreamHandler(sys.stdout)
+stdout_handler.setFormatter(logging.Formatter("%(message)s"))
+logger.addHandler(stdout_handler)
 
 K = int(os.environ.get("K", "7"))
 W = int(os.environ.get("W", "10"))
@@ -97,8 +103,17 @@ def read_name(field, label):
 
 def log_event(action, start, **fields):
     fields["thoi_gian_ms"] = round((time.perf_counter() - start) * 1000, 2)
-    text = " ".join(f"{key}={value}" for key, value in fields.items())
-    logger.info(f"{action} {text}", extra=dict(fields, hanh_dong=action))
+    write_log(logging.INFO, action, **fields)
+
+
+def write_log(level, action, **fields):
+    line = {
+        "thoi_diem": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+        "muc": logging.getLevelName(level),
+        "hanh_dong": action,
+    }
+    line.update(fields)
+    logger.log(level, json.dumps(line, ensure_ascii=False), extra=dict(fields, hanh_dong=action))
 
 
 def skeleton_hashes(ma_bai_tap):
@@ -133,7 +148,20 @@ def page_report():
 
 @app.route("/health")
 def health():
-    return jsonify({"trang_thai": "ok", "luu_tru": storage.kind, "k": K, "w": W, "nguong": THRESHOLD})
+    try:
+        db_ok = bool(storage.ping())
+    except Exception as error:
+        db_ok = False
+        write_log(logging.ERROR, "health", luu_tru=storage.kind, loi=type(error).__name__)
+    body = {
+        "trang_thai": "ok" if db_ok else "loi",
+        "luu_tru": storage.kind,
+        "co_so_du_lieu": "ket_noi" if db_ok else "mat_ket_noi",
+        "k": K,
+        "w": W,
+        "nguong": THRESHOLD,
+    }
+    return jsonify(body), 200 if db_ok else 503
 
 
 @app.route("/api/submit", methods=["POST"])
