@@ -1,44 +1,67 @@
 {% extends "base.html" %}
+{% from "thanh_phan.html" import icon %}
 {% block title %}Báo cáo{% endblock %}
+{% block heading %}Báo cáo{% endblock %}
 {% block content %}
-<h2>Báo cáo theo mã bài tập</h2>
-<form id="form-bao-cao">
-  <label>Mã bài tập <input name="ma_bai_tap" required maxlength="50" placeholder="vd: bt01"></label>
-  <button type="submit">Xem báo cáo</button>
-</form>
-<div id="ket-qua"></div>
+<section class="card">
+  <form id="form-bao-cao" class="mot-hang">
+    <label class="gian">Mã bài tập<input class="field" name="ma_bai_tap" required maxlength="50" placeholder="vd: bt01"></label>
+    <button class="primary" type="submit">Xem báo cáo</button>
+  </form>
+  <div id="ket-qua" hidden>
+    <div class="chi-so ba">
+      <div class="metric"><span>Số bài đã nộp</span><b id="so-bai"></b></div>
+      <div class="metric"><span>Cặp vượt ngưỡng</span><b id="so-cap"></b></div>
+      <div class="metric"><span>Tương đồng cao nhất</span><b id="cao-nhat"></b></div>
+    </div>
+    <p class="muted ghi-chu" id="ghi-chu"></p>
+    <table>
+      <thead><tr><th>Bài A</th><th>Bài B</th><th>Tương đồng</th></tr></thead>
+      <tbody id="bang"></tbody>
+    </table>
+  </div>
+  <div class="empty" id="trong" hidden>
+    <span class="tile">{{ icon("file", 26) }}</span>
+    <h3>Chưa có bài nộp nào cho mã bài tập này</h3>
+  </div>
+</section>
 {% endblock %}
 {% block script %}
 <script>
+  function oBai(bai) {
+    const td = tao("td");
+    td.append(tao("strong", "", bai.nhom), tao("p", "muted mono", bai.ten_file));
+    return td;
+  }
+
   document.getElementById("form-bao-cao").addEventListener("submit", async function (e) {
     e.preventDefault();
-    const out = document.getElementById("ket-qua");
     const ma = this.ma_bai_tap.value.trim();
-    out.className = "thong-bao";
-    out.textContent = "Đang tải...";
-    const res = await goiApi("/api/report/" + encodeURIComponent(ma));
-    const data = await res.json();
-    if (!res.ok) return hienLoi(out, data);
-    out.innerHTML = "";
-    const p = document.createElement("p");
-    p.textContent = "Bài tập " + data.ma_bai_tap + ": " + data.so_bai + " bài đã nộp, "
-      + data.cap_trung.length + " cặp vượt ngưỡng " + phanTram(data.nguong) + "."
+    const data = await goiApi("/api/report/" + encodeURIComponent(ma), {}, this.querySelector("button"));
+    if (!data) return;
+    const ketQua = document.getElementById("ket-qua");
+    document.getElementById("trong").hidden = data.so_bai > 0;
+    ketQua.hidden = data.so_bai === 0;
+    if (data.so_bai === 0) return;
+    const cap = data.cap_trung;
+    document.getElementById("so-bai").textContent = data.so_bai;
+    document.getElementById("so-cap").textContent = cap.length;
+    document.getElementById("cao-nhat").textContent = cap.length ? phanTram(cap[0].do_tuong_dong) : "–";
+    document.getElementById("ghi-chu").textContent = "Ngưỡng " + phanTram(data.nguong) + "."
       + (data.co_ma_khung ? " Đã lọc mã khung." : "");
-    out.appendChild(p);
-    if (data.cap_trung.length === 0) {
-      out.className = "thong-bao ok";
-      return;
+    const bang = document.getElementById("bang");
+    bang.replaceChildren();
+    if (cap.length === 0) {
+      const td = tao("td", "muted", "Không có cặp nào vượt ngưỡng.");
+      td.colSpan = 3;
+      bang.insertRow().appendChild(td);
     }
-    out.className = "thong-bao canh-bao";
-    const table = document.createElement("table");
-    table.innerHTML = "<tr><th>Nhóm A</th><th>File A</th><th>Nhóm B</th><th>File B</th><th>Tương đồng</th></tr>";
-    data.cap_trung.forEach(function (c) {
-      const row = table.insertRow();
-      [c.bai_a.nhom, c.bai_a.ten_file, c.bai_b.nhom, c.bai_b.ten_file, phanTram(c.do_tuong_dong)].forEach(function (v) {
-        row.insertCell().textContent = v;
-      });
+    cap.forEach(function (c) {
+      const row = bang.insertRow();
+      const td = tao("td");
+      td.appendChild(thanhDo(c.do_tuong_dong, data.nguong));
+      row.append(oBai(c.bai_a), oBai(c.bai_b), td);
     });
-    out.appendChild(table);
   });
 </script>
 {% endblock %}

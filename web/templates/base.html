@@ -1,43 +1,153 @@
+{% from "thanh_phan.html" import icon %}
 <!doctype html>
 <html lang="vi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} - Phát hiện mã trùng lặp</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header>
-    <h1>Phát hiện mã Python trùng lặp</h1>
-    <nav>
-      <a href="{{ url_for('page_submit') }}">Nộp bài</a>
-      <a href="{{ url_for('page_compare') }}">So sánh 2 file</a>
-      <a href="{{ url_for('page_report') }}">Báo cáo</a>
-    </nav>
-    <label class="api-key">API key <input type="password" id="api-key" autocomplete="off"></label>
+    <div class="shell top">
+      <div class="brand">
+        <span class="brandmark">{{ icon("copy", 24) }}</span>
+        <div>Phát hiện mã Python trùng lặp<small>Đồ án Điện toán đám mây – Nhóm 23</small></div>
+      </div>
+      <nav aria-label="Điều hướng chính">
+        {% for endpoint, ten in [("page_submit", "Nộp bài"), ("page_compare", "So sánh 2 file"), ("page_report", "Báo cáo")] %}
+        <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ ten }}</a>
+        {% endfor %}
+      </nav>
+      <div class="header-tools">
+        <span class="system-status" id="trang-thai"><i aria-hidden="true"></i><span>Đang kiểm tra...</span></span>
+        <div class="key">
+          <input type="password" id="api-key" placeholder="API key" aria-label="API key" autocomplete="off">
+          <button type="button" id="hien-key" aria-label="Hiện API key" aria-pressed="false">{{ icon("eye", 18) }}</button>
+        </div>
+      </div>
+    </div>
   </header>
-  <main>
+  <main class="shell">
+    <div class="intro"><h1>{% block heading %}{% endblock %}</h1></div>
     {% block content %}{% endblock %}
   </main>
-  <footer>Hệ thống chỉ lưu dấu vân (giá trị băm), không lưu mã nguồn.</footer>
+  <footer>
+    <div class="shell foot">
+      <p>Nhóm 23 · Đồ án Điện toán đám mây</p>
+      <p>Hệ thống chỉ lưu dấu vân (giá trị băm), không lưu mã nguồn.</p>
+    </div>
+  </footer>
+  <div class="toast" id="toast" hidden><span></span><button type="button" aria-label="Đóng thông báo">{{ icon("close", 18) }}</button></div>
+  <template id="icon-file">{{ icon("file", 18) }}</template>
+  <template id="icon-upload">{{ icon("upload") }}</template>
   <script>
     const oKey = document.getElementById("api-key");
     try { oKey.value = sessionStorage.getItem("api_key") || ""; } catch (e) {}
     oKey.addEventListener("change", function () {
       try { sessionStorage.setItem("api_key", oKey.value); } catch (e) {}
     });
-    function goiApi(url, options) {
+    document.getElementById("hien-key").addEventListener("click", function () {
+      const hien = oKey.type === "password";
+      oKey.type = hien ? "text" : "password";
+      this.setAttribute("aria-pressed", hien);
+      this.setAttribute("aria-label", hien ? "Ẩn API key" : "Hiện API key");
+    });
+
+    const oToast = document.getElementById("toast");
+    oToast.querySelector("button").addEventListener("click", function () { oToast.hidden = true; });
+    function thongBao(text, loi) {
+      oToast.className = "toast" + (loi ? " loi" : "");
+      oToast.setAttribute("role", loi ? "alert" : "status");
+      oToast.firstElementChild.textContent = text;
+      oToast.hidden = false;
+    }
+    function hienLoi(data) {
+      thongBao(data.loi || "Có lỗi xảy ra.", true);
+    }
+
+    async function goiApi(url, options, nut) {
       options = options || {};
       options.headers = {"X-API-Key": oKey.value};
-      return fetch(url, options);
+      if (nut) nut.disabled = true;
+      try {
+        const res = await fetch(url, options);
+        const data = await res.json();
+        if (!res.ok) { hienLoi(data); return null; }
+        oToast.hidden = true;
+        return data;
+      } catch (e) {
+        thongBao("Không kết nối được máy chủ.", true);
+        return null;
+      } finally {
+        if (nut) nut.disabled = false;
+      }
     }
-    function hienLoi(el, data) {
-      el.className = "thong-bao loi";
-      el.textContent = data.loi || "Có lỗi xảy ra.";
-    }
+
     function phanTram(x) {
-      return (x * 100).toFixed(2) + "%";
+      return (x * 100).toFixed(2).replace(".", ",") + "%";
     }
+    function ngay(s) {
+      return new Date(s).toLocaleString("vi-VN");
+    }
+    function tao(tag, cls, text) {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text !== undefined) el.textContent = text;
+      return el;
+    }
+    function bieuTuong(ten) {
+      return document.getElementById("icon-" + ten).content.cloneNode(true);
+    }
+    function thanhDo(x, nguong) {
+      const muc = x >= nguong ? "cao" : x >= 0.35 ? "vua" : "thap";
+      const div = tao("div", "meter " + muc);
+      const span = tao("span");
+      const i = tao("i");
+      i.style.width = Math.min(100, x * 100) + "%";
+      span.appendChild(i);
+      div.append(span, tao("strong", "", phanTram(x)));
+      return div;
+    }
+
+    const oTrangThai = document.getElementById("trang-thai");
+    fetch("/health").then(function (res) {
+      if (!res.ok) oTrangThai.classList.add("offline");
+      oTrangThai.lastElementChild.textContent = res.ok ? "Hệ thống hoạt động" : "Mất kết nối cơ sở dữ liệu";
+      return res.json();
+    }).then(function (data) {
+      document.querySelectorAll(".nguong").forEach(function (el) {
+        el.textContent = "Ngưỡng " + phanTram(data.nguong);
+      });
+    }).catch(function () {
+      oTrangThai.classList.add("offline");
+      oTrangThai.lastElementChild.textContent = "Không kết nối được máy chủ";
+    });
+
+    document.querySelectorAll(".drop").forEach(function (drop) {
+      const input = drop.querySelector("input");
+      const ten = drop.querySelector("strong");
+      const goiY = drop.querySelector(".goi-y");
+      const nhan = ten.textContent;
+      function capNhat(tenFile, loi) {
+        drop.querySelector(".tile").replaceChildren(bieuTuong(tenFile ? "file" : "upload"));
+        ten.textContent = tenFile || nhan;
+        goiY.textContent = loi ? "Vui lòng chọn file .py" : tenFile ? "Bấm để chọn file khác" : "hoặc bấm để chọn";
+      }
+      input.addEventListener("dragenter", function () { drop.classList.add("over"); });
+      input.addEventListener("dragleave", function () { drop.classList.remove("over"); });
+      input.addEventListener("drop", function () { drop.classList.remove("over"); });
+      input.addEventListener("change", function () {
+        const f = input.files[0];
+        if (f && !f.name.toLowerCase().endsWith(".py")) {
+          input.value = "";
+          return capNhat("", true);
+        }
+        capNhat(f ? f.name : "", false);
+      });
+    });
   </script>
   {% block script %}{% endblock %}
 </body>

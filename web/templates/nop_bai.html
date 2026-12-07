@@ -1,66 +1,84 @@
 {% extends "base.html" %}
+{% from "thanh_phan.html" import icon, drop %}
 {% block title %}Nộp bài{% endblock %}
+{% block heading %}Nộp bài{% endblock %}
 {% block content %}
-<h2>Nộp bài</h2>
-<form id="form-nop">
-  <label>Mã bài tập <input name="ma_bai_tap" required maxlength="50" placeholder="vd: bt01"></label>
-  <label>Tên nhóm <input name="nhom" required maxlength="50" placeholder="vd: nhom01"></label>
-  <label>File mã nguồn (.py) <input type="file" name="file" accept=".py" required></label>
-  <button type="submit">Nộp bài</button>
-</form>
-<div id="ket-qua"></div>
-
-<h2>Tải mã khung</h2>
-<p class="ghi-chu">Mã khung là mã giảng viên cấp sẵn cho bài tập. Hệ thống chỉ lưu dấu vân của mã khung và bỏ các dấu vân này trước khi tính độ tương đồng. Mỗi mã bài tập có một mã khung, tải lại sẽ ghi đè.</p>
-<form id="form-khung">
-  <label>Mã bài tập <input name="ma_bai_tap" required maxlength="50" placeholder="vd: bt01"></label>
-  <label>File mã khung (.py) <input type="file" name="file" accept=".py" required></label>
-  <button type="submit">Tải mã khung</button>
-</form>
-<div id="ket-qua-khung"></div>
+<div class="nop-bai">
+  <div class="cot">
+    <section class="card">
+      <h2>Thông tin bài nộp</h2>
+      <form id="form-nop">
+        <div class="hai-o">
+          <label>Mã bài tập<input class="field" name="ma_bai_tap" required maxlength="50" placeholder="vd: bt01"></label>
+          <label>Tên nhóm<input class="field" name="nhom" required maxlength="50" placeholder="vd: nhom01"></label>
+        </div>
+        <div class="nhan-file">File mã nguồn</div>
+        {{ drop("file") }}
+        <p class="bao-mat">{{ icon("lock", 16) }}Mã nguồn không được lưu lại, hệ thống chỉ giữ giá trị băm để so sánh.</p>
+        <button class="primary rong" type="submit">Nộp bài {{ icon("arrow", 18) }}</button>
+      </form>
+    </section>
+    <details class="card compact">
+      <summary><strong>Tải mã khung <span class="muted thuong">(dành cho giảng viên)</span></strong><span class="mui-ten">{{ icon("chevron") }}</span></summary>
+      <form id="form-khung" class="xep-doc">
+        <p class="muted">Mã khung là mã giảng viên cấp sẵn cho bài tập. Hệ thống chỉ lưu dấu vân của mã khung và bỏ các dấu vân này trước khi tính độ tương đồng. Mỗi mã bài tập có một mã khung, tải lại sẽ ghi đè.</p>
+        <label>Mã bài tập<input class="field" name="ma_bai_tap" required maxlength="50" placeholder="vd: bt01"></label>
+        {{ drop("file", "Kéo thả file mã khung vào đây") }}
+        <button class="primary" type="submit">Tải mã khung</button>
+      </form>
+    </details>
+  </div>
+  <section class="card">
+    <h2>Kết quả kiểm tra</h2>
+    <div class="chi-so hai">
+      <div class="metric"><span>{{ icon("copy", 17) }} Số dấu vân</span><b id="so-dau-van">–</b></div>
+      <div class="metric"><span>{{ icon("clock", 17) }} Thời gian xử lý</span><b id="thoi-gian">– <small>ms</small></b></div>
+    </div>
+    <p class="muted ghi-chu" id="ghi-chu-loc"></p>
+    <div class="listtitle">
+      <div class="nhom-chip"><h3>Bài trùng với bài vừa nộp</h3><span class="chip nguong">Ngưỡng</span></div>
+      <span class="chip" id="so-bai-trung">0 bài</span>
+    </div>
+    <div class="resultlist" id="ds-trung"><p class="trong muted">Chưa có bài nộp nào trong phiên này.</p></div>
+  </section>
+</div>
 {% endblock %}
 {% block script %}
 <script>
   document.getElementById("form-nop").addEventListener("submit", async function (e) {
     e.preventDefault();
-    const out = document.getElementById("ket-qua");
-    out.className = "thong-bao";
-    out.textContent = "Đang xử lý...";
-    const res = await goiApi("/api/submit", {method: "POST", body: new FormData(this)});
-    const data = await res.json();
-    if (!res.ok) return hienLoi(out, data);
-    out.innerHTML = "";
-    const p = document.createElement("p");
-    p.textContent = "Đã nộp bài, lưu " + data.so_dau_van + " dấu vân. Ngưỡng: " + phanTram(data.nguong) + "." +
-      (data.co_ma_khung ? " Đã lọc mã khung, còn " + data.so_dau_van_sau_loc + " dấu vân để so khớp." : "");
-    out.appendChild(p);
+    const batDau = performance.now();
+    const data = await goiApi("/api/submit", {method: "POST", body: new FormData(this)}, this.querySelector("button"));
+    if (!data) return;
+    document.getElementById("so-dau-van").textContent = data.so_dau_van;
+    const thoiGian = document.getElementById("thoi-gian");
+    thoiGian.textContent = Math.round(performance.now() - batDau) + " ";
+    thoiGian.appendChild(tao("small", "", "ms"));
+    document.getElementById("ghi-chu-loc").textContent = data.co_ma_khung
+      ? "Đã lọc mã khung, còn " + data.so_dau_van_sau_loc + " dấu vân để so khớp." : "";
+    document.getElementById("so-bai-trung").textContent = data.trung.length + " bài";
+    const ds = document.getElementById("ds-trung");
+    ds.replaceChildren();
     if (data.trung.length === 0) {
-      out.className = "thong-bao ok";
-      out.appendChild(document.createTextNode("Không có bài nào trùng vượt ngưỡng."));
-      return;
+      ds.appendChild(tao("p", "trong muted", "Không có bài nào vượt ngưỡng " + phanTram(data.nguong) + "."));
     }
-    out.className = "thong-bao canh-bao";
-    const table = document.createElement("table");
-    table.innerHTML = "<tr><th>Nhóm</th><th>File</th><th>Ngày nộp</th><th>Tương đồng</th></tr>";
     data.trung.forEach(function (t) {
-      const row = table.insertRow();
-      [t.nhom, t.ten_file, t.ngay_nop, phanTram(t.do_tuong_dong)].forEach(function (v) {
-        row.insertCell().textContent = v;
-      });
+      const row = tao("div", "resultrow");
+      const ic = tao("span", "fileicon");
+      ic.appendChild(bieuTuong("file"));
+      const info = tao("div", "min0");
+      info.append(tao("strong", "", t.nhom), tao("p", "", t.ten_file + " · " + ngay(t.ngay_nop)));
+      row.append(ic, info, thanhDo(t.do_tuong_dong, data.nguong));
+      ds.appendChild(row);
     });
-    out.appendChild(table);
+    thongBao("Đã nộp bài, lưu " + data.so_dau_van + " dấu vân.", false);
   });
 
   document.getElementById("form-khung").addEventListener("submit", async function (e) {
     e.preventDefault();
-    const out = document.getElementById("ket-qua-khung");
-    out.className = "thong-bao";
-    out.textContent = "Đang xử lý...";
-    const res = await goiApi("/api/ma-khung", {method: "POST", body: new FormData(this)});
-    const data = await res.json();
-    if (!res.ok) return hienLoi(out, data);
-    out.className = "thong-bao ok";
-    out.textContent = "Đã lưu mã khung cho bài " + data.ma_bai_tap + " (" + data.so_dau_van + " dấu vân).";
+    const data = await goiApi("/api/ma-khung", {method: "POST", body: new FormData(this)}, this.querySelector("button"));
+    if (!data) return;
+    thongBao("Đã lưu mã khung cho bài " + data.ma_bai_tap + " (" + data.so_dau_van + " dấu vân).", false);
   });
 </script>
 {% endblock %}

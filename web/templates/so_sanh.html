@@ -1,55 +1,76 @@
 {% extends "base.html" %}
+{% from "thanh_phan.html" import icon, drop %}
 {% block title %}So sánh 2 file{% endblock %}
+{% block heading %}So sánh 2 file{% endblock %}
 {% block content %}
-<h2>So sánh 2 file</h2>
-<p class="ghi-chu">Mã nguồn chỉ hiển thị trên trình duyệt của bạn; máy chủ chỉ tính dấu vân và không lưu gì.</p>
-<form id="form-so-sanh">
-  <label>File A (.py) <input type="file" name="file_a" accept=".py" required></label>
-  <label>File B (.py) <input type="file" name="file_b" accept=".py" required></label>
-  <button type="submit">So sánh</button>
-</form>
-<div id="ket-qua"></div>
-<div class="hai-cot">
-  <div><h3 id="ten-a"></h3><pre id="ma-a"></pre></div>
-  <div><h3 id="ten-b"></h3><pre id="ma-b"></pre></div>
-</div>
+<section class="card">
+  <form id="form-so-sanh">
+    <div class="hai-o">
+      {{ drop("file_a", "Kéo thả file A vào đây") }}
+      {{ drop("file_b", "Kéo thả file B vào đây") }}
+    </div>
+    <p class="bao-mat">{{ icon("lock", 16) }}Mã nguồn chỉ hiển thị trên trình duyệt của bạn, máy chủ chỉ tính dấu vân và không lưu gì.</p>
+    <button class="primary" type="submit">So sánh {{ icon("arrow") }}</button>
+  </form>
+  <div id="ket-qua" hidden>
+    <div class="score" id="vong-diem"><div><b id="diem"></b><span>tương đồng</span></div></div>
+    <p class="giua" id="vuot-nguong" hidden><span class="chip threshold-alert"></span></p>
+    <div class="hai-code">
+      <div class="codebox"><h3 id="ten-a"></h3><div id="ma-a"></div></div>
+      <div class="codebox"><h3 id="ten-b"></h3><div id="ma-b"></div></div>
+    </div>
+    <h3 class="tieu-de-doan">Các đoạn trùng</h3>
+    <div id="ds-doan"></div>
+  </div>
+</section>
 {% endblock %}
 {% block script %}
 <script>
-  function hienMa(pre, text, ranges) {
-    pre.innerHTML = "";
+  function hienMa(hop, text, ranges, tien) {
+    hop.replaceChildren();
     text.split(/\r?\n/).forEach(function (line, i) {
       const so = i + 1;
-      const div = document.createElement("div");
-      div.className = "dong";
-      if (ranges.some(function (r) { return so >= r[0] && so <= r[1]; })) div.className += " trung";
-      const num = document.createElement("span");
-      num.className = "so-dong";
-      num.textContent = so;
-      div.appendChild(num);
-      div.appendChild(document.createTextNode(line || " "));
-      pre.appendChild(div);
+      const div = tao("div");
+      div.id = "code-" + tien + "-" + so;
+      div.tabIndex = -1;
+      if (ranges.some(function (r) { return so >= r[0] && so <= r[1]; })) div.className = "match";
+      div.append(tao("span", "", so), tao("code", "", line || " "));
+      hop.appendChild(div);
     });
+  }
+
+  function dongDoan(ten, tien, ranges) {
+    const p = tao("p", "doan");
+    p.appendChild(tao("strong", "", ten + ": "));
+    if (ranges.length === 0) p.append("không có");
+    ranges.forEach(function (r, i) {
+      if (i > 0) p.append(", ");
+      const a = tao("a", "", "dòng " + (r[0] === r[1] ? r[0] : r[0] + "–" + r[1]));
+      a.href = "#code-" + tien + "-" + r[0];
+      p.appendChild(a);
+    });
+    return p;
   }
 
   document.getElementById("form-so-sanh").addEventListener("submit", async function (e) {
     e.preventDefault();
-    const out = document.getElementById("ket-qua");
     const fileA = this.file_a.files[0];
     const fileB = this.file_b.files[0];
-    out.className = "thong-bao";
-    out.textContent = "Đang so sánh...";
-    const res = await goiApi("/api/compare", {method: "POST", body: new FormData(this)});
-    const data = await res.json();
-    if (!res.ok) return hienLoi(out, data);
-    const vuot = data.do_tuong_dong >= data.nguong;
-    out.className = "thong-bao " + (vuot ? "canh-bao" : "ok");
-    out.textContent = "Độ tương đồng: " + phanTram(data.do_tuong_dong)
-      + (vuot ? " (vượt ngưỡng " : " (dưới ngưỡng ") + phanTram(data.nguong) + "). Dòng trùng được tô màu.";
-    document.getElementById("ten-a").textContent = data.file_a;
-    document.getElementById("ten-b").textContent = data.file_b;
-    hienMa(document.getElementById("ma-a"), await fileA.text(), data.dong_trung_a);
-    hienMa(document.getElementById("ma-b"), await fileB.text(), data.dong_trung_b);
+    const data = await goiApi("/api/compare", {method: "POST", body: new FormData(this)}, this.querySelector("button"));
+    if (!data) return;
+    const phan = Math.round(data.do_tuong_dong * 100);
+    document.getElementById("vong-diem").style.background = "conic-gradient(#0f766e " + phan + "%, #e2e8f0 0)";
+    document.getElementById("diem").textContent = phanTram(data.do_tuong_dong);
+    const vuot = document.getElementById("vuot-nguong");
+    vuot.hidden = data.do_tuong_dong < data.nguong;
+    vuot.firstElementChild.textContent = "Vượt ngưỡng " + phanTram(data.nguong);
+    document.getElementById("ten-a").textContent = "A · " + data.file_a;
+    document.getElementById("ten-b").textContent = "B · " + data.file_b;
+    hienMa(document.getElementById("ma-a"), await fileA.text(), data.dong_trung_a, "a");
+    hienMa(document.getElementById("ma-b"), await fileB.text(), data.dong_trung_b, "b");
+    document.getElementById("ds-doan").replaceChildren(
+      dongDoan("File A", "a", data.dong_trung_a), dongDoan("File B", "b", data.dong_trung_b));
+    document.getElementById("ket-qua").hidden = false;
   });
 </script>
 {% endblock %}
