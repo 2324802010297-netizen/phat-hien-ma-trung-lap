@@ -22,7 +22,8 @@
     out.innerHTML = "";
     const p = document.createElement("p");
     p.textContent = "Bài tập " + data.ma_bai_tap + ": " + data.so_bai + " bài đã nộp, "
-      + data.cap_trung.length + " cặp vượt ngưỡng " + phanTram(data.nguong) + ".";
+      + data.cap_trung.length + " cặp vượt ngưỡng " + phanTram(data.nguong) + "."
+      + (data.co_ma_khung ? " Đã lọc mã khung." : "");
     out.appendChild(p);
     if (data.cap_trung.length === 0) {
       out.className = "thong-bao ok";

@@ -9,6 +9,15 @@
   <button type="submit">Nộp bài</button>
 </form>
 <div id="ket-qua"></div>
+
+<h2>Tải mã khung</h2>
+<p class="ghi-chu">Mã khung là mã giảng viên cấp sẵn cho bài tập. Hệ thống chỉ lưu dấu vân của mã khung và bỏ các dấu vân này trước khi tính độ tương đồng. Mỗi mã bài tập có một mã khung, tải lại sẽ ghi đè.</p>
+<form id="form-khung">
+  <label>Mã bài tập <input name="ma_bai_tap" required maxlength="50" placeholder="vd: bt01"></label>
+  <label>File mã khung (.py) <input type="file" name="file" accept=".py" required></label>
+  <button type="submit">Tải mã khung</button>
+</form>
+<div id="ket-qua-khung"></div>
 {% endblock %}
 {% block script %}
 <script>
@@ -22,7 +31,8 @@
     if (!res.ok) return hienLoi(out, data);
     out.innerHTML = "";
     const p = document.createElement("p");
-    p.textContent = "Đã nộp bài, lưu " + data.so_dau_van + " dấu vân. Ngưỡng: " + phanTram(data.nguong) + ".";
+    p.textContent = "Đã nộp bài, lưu " + data.so_dau_van + " dấu vân. Ngưỡng: " + phanTram(data.nguong) + "." +
+      (data.co_ma_khung ? " Đã lọc mã khung, còn " + data.so_dau_van_sau_loc + " dấu vân để so khớp." : "");
     out.appendChild(p);
     if (data.trung.length === 0) {
       out.className = "thong-bao ok";
@@ -39,6 +49,18 @@
       });
     });
     out.appendChild(table);
+  });
+
+  document.getElementById("form-khung").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const out = document.getElementById("ket-qua-khung");
+    out.className = "thong-bao";
+    out.textContent = "Đang xử lý...";
+    const res = await goiApi("/api/ma-khung", {method: "POST", body: new FormData(this)});
+    const data = await res.json();
+    if (!res.ok) return hienLoi(out, data);
+    out.className = "thong-bao ok";
+    out.textContent = "Đã lưu mã khung cho bài " + data.ma_bai_tap + " (" + data.so_dau_van + " dấu vân).";
   });
 </script>
 {% endblock %}

@@ -6,7 +6,7 @@ import os
 import pytest
 
 import web.app as web_app
-from web.storage import FIELDS, LocalStorage
+from web.storage import FIELDS, SKELETON_FIELDS, LocalStorage
 
 SAMPLES = os.path.join(os.path.dirname(os.path.dirname(__file__)), "samples")
 
@@ -204,3 +204,133 @@ def test_log_khong_chua_ma_nguon(client, caplog):
         assert "def " not in text
         for line in lines:
             assert line not in text
+
+
+MA_KHUNG = """import sys
+
+
+def doc_so_nguyen():
+    return int(sys.stdin.readline())
+
+
+def doc_danh_sach():
+    return list(map(int, sys.stdin.readline().split()))
+
+
+def doc_ma_tran(so_dong):
+    ket_qua = []
+    for _ in range(so_dong):
+        ket_qua.append(doc_danh_sach())
+    return ket_qua
+
+
+def in_ket_qua(gia_tri):
+    sys.stdout.write(str(gia_tri) + "\\n")
+
+
+def giai(n, a):
+    pass
+
+
+def main():
+    n = doc_so_nguyen()
+    a = doc_danh_sach()
+    in_ket_qua(giai(n, a))
+
+
+if __name__ == "__main__":
+    main()
+"""
+
+GIAI_A = """def giai(n, a):
+    tong = 0
+    for x in a:
+        if x % 2 == 0:
+            tong += x
+    return tong
+"""
+
+GIAI_B = """def giai(n, a):
+    a.sort()
+    lo, hi = 0, n - 1
+    dem = 0
+    while lo < hi:
+        if a[lo] + a[hi] > 10:
+            dem += hi - lo
+            hi -= 1
+        else:
+            lo += 1
+    return dem * 3
+"""
+
+CHO_TRONG = "def giai(n, a):\n    pass\n"
+BAI_A = MA_KHUNG.replace(CHO_TRONG, GIAI_A).encode("utf-8")
+BAI_B = MA_KHUNG.replace(CHO_TRONG, GIAI_B).encode("utf-8")
+
+
+def upload_khung(client, ma, data, name="khung.py"):
+    return client.post("/api/ma-khung", data={"ma_bai_tap": ma, "file": upload(data, name)})
+
+
+def test_ma_khung_loc_khi_xem_report(client):
+    submit(client, "bt01", "nhom1", BAI_A)
+    res = submit(client, "bt01", "nhom2", BAI_B)
+    assert len(res.get_json()["trung"]) == 1
+    truoc = client.get("/api/report/bt01").get_json()
+    assert truoc["co_ma_khung"] is False
+    assert truoc["cap_trung"][0]["do_tuong_dong"] >= web_app.THRESHOLD
+
+    res = upload_khung(client, "bt01", MA_KHUNG.encode("utf-8"))
+    assert res.status_code == 200
+    assert res.get_json()["so_dau_van"] > 0
+
+    sau = client.get("/api/report/bt01").get_json()
+    assert sau["co_ma_khung"] is True
+    assert sau["so_bai"] == 2
+    assert sau["cap_trung"] == []
+
+
+def test_ma_khung_loc_khi_submit(client):
+    upload_khung(client, "bt01", MA_KHUNG.encode("utf-8"))
+    submit(client, "bt01", "nhom1", BAI_A)
+    body = submit(client, "bt01", "nhom2", BAI_B).get_json()
+    assert body["co_ma_khung"] is True
+    assert body["so_dau_van_sau_loc"] < body["so_dau_van"]
+    assert body["trung"] == []
+
+    body = submit(client, "bt01", "nhom3", BAI_A).get_json()
+    assert [t["nhom"] for t in body["trung"]] == ["nhom1"]
+
+    body = submit(client, "bt02", "nhom4", BAI_A).get_json()
+    assert body["co_ma_khung"] is False
+
+
+def test_ma_khung_ghi_de_va_khong_luu_ma_nguon(client, tmp_path):
+    upload_khung(client, "bt01", sample("bai_goc.py"), "khung_cu.py")
+    upload_khung(client, "bt01", MA_KHUNG.encode("utf-8"), "khung_moi.py")
+    files = os.listdir(tmp_path / "ma_khung")
+    assert files == ["bt01.json"]
+    with open(tmp_path / "ma_khung" / "bt01.json", encoding="utf-8") as f:
+        text = f.read()
+    doc = json.loads(text)
+    assert set(doc) == set(SKELETON_FIELDS)
+    assert doc["ten_file"] == "khung_moi.py"
+    assert doc["k"] == web_app.K and doc["w"] == web_app.W
+    assert "def " not in text and "import" not in text
+    for line in MA_KHUNG.splitlines():
+        if len(line.strip()) > 8:
+            assert line.strip() not in text
+
+
+def test_ma_khung_loi_dau_vao(client, raw_client, tmp_path):
+    res = upload_khung(client, "bt 01", MA_KHUNG.encode("utf-8"))
+    assert res.status_code == 400
+    res = upload_khung(client, "bt01", b"def f(:\n")
+    assert res.status_code == 400
+    assert "lỗi cú pháp" in res.get_json()["loi"]
+    res = client.post("/api/ma-khung", data={"ma_bai_tap": "bt01"})
+    assert res.status_code == 400
+    res = raw_client.post("/api/ma-khung", headers={"X-API-Key": "sai"},
+                          data={"ma_bai_tap": "bt01", "file": upload(MA_KHUNG.encode("utf-8"), "k.py")})
+    assert res.status_code == 401
+    assert not os.path.exists(tmp_path / "ma_khung")

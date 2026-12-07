@@ -4,6 +4,7 @@ import uuid
 from datetime import datetime, timezone
 
 FIELDS = ("id", "ma_bai_tap", "nhom", "ten_file", "k", "w", "fingerprints", "so_dong", "ngay_nop")
+SKELETON_FIELDS = ("id", "ma_bai_tap", "ten_file", "k", "w", "hashes", "ngay_nop")
 
 
 def make_document(ma_bai_tap, nhom, ten_file, k, w, fingerprints, so_dong):
@@ -23,8 +24,20 @@ def make_document(ma_bai_tap, nhom, ten_file, k, w, fingerprints, so_dong):
     }
 
 
-def _clean(doc):
-    return {key: doc[key] for key in FIELDS}
+def make_skeleton(ma_bai_tap, ten_file, k, w, fingerprints):
+    return {
+        "id": ma_bai_tap,
+        "ma_bai_tap": ma_bai_tap,
+        "ten_file": ten_file,
+        "k": k,
+        "w": w,
+        "hashes": sorted(set(format(fp["hash"], "016x") for fp in fingerprints)),
+        "ngay_nop": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+
+
+def _clean(doc, fields=FIELDS):
+    return {key: doc[key] for key in fields}
 
 
 class LocalStorage:
@@ -50,6 +63,21 @@ class LocalStorage:
         with open(self._path(doc["ma_bai_tap"]), "w", encoding="utf-8") as f:
             json.dump(docs, f, ensure_ascii=False)
 
+    def _skeleton_path(self, ma_bai_tap):
+        return os.path.join(self.folder, "ma_khung", f"{ma_bai_tap}.json")
+
+    def get_skeleton(self, ma_bai_tap):
+        path = self._skeleton_path(ma_bai_tap)
+        if not os.path.exists(path):
+            return None
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+
+    def save_skeleton(self, doc):
+        os.makedirs(os.path.join(self.folder, "ma_khung"), exist_ok=True)
+        with open(self._skeleton_path(doc["ma_bai_tap"]), "w", encoding="utf-8") as f:
+            json.dump(_clean(doc, SKELETON_FIELDS), f, ensure_ascii=False)
+
 
 class CosmosStorage:
     kind = "cosmos"
@@ -62,6 +90,9 @@ class CosmosStorage:
         self.container = database.create_container_if_not_exists(
             id="submissions", partition_key=PartitionKey(path="/ma_bai_tap")
         )
+        self.skeletons = database.create_container_if_not_exists(
+            id="skeletons", partition_key=PartitionKey(path="/ma_bai_tap")
+        )
 
     def list_by_assignment(self, ma_bai_tap):
         items = self.container.query_items(
@@ -73,6 +104,18 @@ class CosmosStorage:
 
     def save(self, doc):
         self.container.create_item(_clean(doc))
+
+    def get_skeleton(self, ma_bai_tap):
+        from azure.cosmos.exceptions import CosmosResourceNotFoundError
+
+        try:
+            item = self.skeletons.read_item(item=ma_bai_tap, partition_key=ma_bai_tap)
+        except CosmosResourceNotFoundError:
+            return None
+        return _clean(item, SKELETON_FIELDS)
+
+    def save_skeleton(self, doc):
+        self.skeletons.upsert_item(_clean(doc, SKELETON_FIELDS))
 
 
 def get_storage():

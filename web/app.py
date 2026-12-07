@@ -13,7 +13,7 @@ from core.compare import matched_regions, similarity
 from core.normalizer import normalize
 from core.tokenizer import CodeParseError, tokenize
 from core.winnowing import fingerprint_tokens
-from web.storage import get_storage, make_document
+from web.storage import get_storage, make_document, make_skeleton
 
 load_dotenv()
 
@@ -101,6 +101,17 @@ def log_event(action, start, **fields):
     logger.info(f"{action} {text}", extra=dict(fields, hanh_dong=action))
 
 
+def skeleton_hashes(ma_bai_tap):
+    skeleton = storage.get_skeleton(ma_bai_tap)
+    if skeleton is None or skeleton["k"] != K or skeleton["w"] != W:
+        return set()
+    return set(skeleton["hashes"])
+
+
+def remove_skeleton(fingerprints, khung):
+    return [fp for fp in fingerprints if fp["hash"] not in khung]
+
+
 def summary(doc):
     return {"id": doc["id"], "nhom": doc["nhom"], "ten_file": doc["ten_file"], "ngay_nop": doc["ngay_nop"]}
 
@@ -132,12 +143,14 @@ def api_submit():
     nhom = read_name("nhom", "Tên nhóm")
     ten_file, so_dong, so_token, fp = read_code("file")
     doc = make_document(ma_bai_tap, nhom, ten_file, K, W, fp, so_dong)
+    khung = skeleton_hashes(ma_bai_tap)
+    moi = remove_skeleton(doc["fingerprints"], khung)
 
     trung = []
     for old in storage.list_by_assignment(ma_bai_tap):
         if old["k"] != K or old["w"] != W:
             continue
-        score = similarity(doc["fingerprints"], old["fingerprints"])
+        score = similarity(moi, remove_skeleton(old["fingerprints"], khung))
         if score >= THRESHOLD:
             trung.append(dict(summary(old), do_tuong_dong=round(score, 4)))
     trung.sort(key=lambda item: item["do_tuong_dong"], reverse=True)
@@ -148,9 +161,22 @@ def api_submit():
         "id": doc["id"],
         "ma_bai_tap": ma_bai_tap,
         "so_dau_van": len(doc["fingerprints"]),
+        "so_dau_van_sau_loc": len(moi),
+        "co_ma_khung": bool(khung),
         "nguong": THRESHOLD,
         "trung": trung,
     })
+
+
+@app.route("/api/ma-khung", methods=["POST"])
+def api_skeleton():
+    start = time.perf_counter()
+    ma_bai_tap = read_name("ma_bai_tap", "Mã bài tập")
+    ten_file, _, so_token, fp = read_code("file")
+    doc = make_skeleton(ma_bai_tap, ten_file, K, W, fp)
+    storage.save_skeleton(doc)
+    log_event("ma_khung", start, ma_bai_tap=ma_bai_tap, so_token=so_token, so_dau_van=len(doc["hashes"]))
+    return jsonify({"ma_bai_tap": ma_bai_tap, "ten_file": ten_file, "so_dau_van": len(doc["hashes"])})
 
 
 @app.route("/api/compare", methods=["POST"])
@@ -177,10 +203,13 @@ def api_report(ma_bai_tap):
     if not NAME_PATTERN.match(ma_bai_tap):
         raise InputError("Mã bài tập không hợp lệ.")
     docs = [d for d in storage.list_by_assignment(ma_bai_tap) if d["k"] == K and d["w"] == W]
+    khung = skeleton_hashes(ma_bai_tap)
+    loc = {d["id"]: remove_skeleton(d["fingerprints"], khung) for d in docs}
     cap = []
     for a, b in itertools.combinations(docs, 2):
-        score = similarity(a["fingerprints"], b["fingerprints"])
+        score = similarity(loc[a["id"]], loc[b["id"]])
         if score >= THRESHOLD:
             cap.append({"bai_a": summary(a), "bai_b": summary(b), "do_tuong_dong": round(score, 4)})
     cap.sort(key=lambda item: item["do_tuong_dong"], reverse=True)
-    return jsonify({"ma_bai_tap": ma_bai_tap, "so_bai": len(docs), "nguong": THRESHOLD, "cap_trung": cap})
+    return jsonify({"ma_bai_tap": ma_bai_tap, "so_bai": len(docs), "co_ma_khung": bool(khung),
+                    "nguong": THRESHOLD, "cap_trung": cap})
