@@ -32,8 +32,23 @@ Không tự thêm tính năng ngoài yêu cầu của phần đang làm.
 - Chỉ tạo/sửa file trong thư mục dự án; chỉ cài gói vào .venv; không xóa file ngoài dự án; không git push.
 - Kết thúc mỗi phần: chạy kiểm tra (pytest hoặc chạy thử) và sửa đến khi đạt; git commit với message "Phan X: <mo ta>"; báo cáo bằng tiếng Việt gồm: đã làm gì, các file đã tạo/sửa, kết quả kiểm tra, việc tôi cần làm tiếp. Sau đó DỪNG.
 
+## Nguồn dữ liệu
+- IBM Project CodeNet, bộ Python800 (800 đề, mỗi đề 300 lời giải Python đã chấm đúng): https://github.com/IBM/Project_CodeNet
+- Giấy phép: Apache-2.0. Bài báo: Puri và cộng sự, "CodeNet: A Large-Scale AI-for-Code Dataset for Learning a Diversity of Coding Tasks", arXiv:2105.12655.
+- File tải: Project_CodeNet_Python800.tar.gz (30.641.525 byte, SHA-256 39297d11df8030ce0b6619e678547a738d74c4715c5c9a5be0af83941a5587b0) từ máy chủ chính thức của IBM: https://codait-cos-dax.s3.us.cloud-object-storage.appdomain.cloud/dax-project-codenet/1.0.0/Project_CodeNet_Python800.tar.gz . Lưu ở dataset/raw/ (không commit).
+- Bộ Python800 không kèm metadata nên không có user_id; không bảo đảm 3 lời giải của một đề là của 3 người khác nhau.
+- Tái lập: `python experiments/chon_du_lieu.py` rồi `python experiments/tao_bien_doi.py` (seed 2024). Danh sách bài đã chọn và đường dẫn gốc ở dataset/nguon_du_lieu.csv.
+
+## Bổ sung từ thuyết minh
+- Dùng dữ liệu thật (CodeNet) thay cho bộ dữ liệu tự viết.
+- Mỗi kiểu biến đổi có 3 mức cường độ (muc 1, 2, 3).
+- Chia tập theo đề (nhom_goc) 60/20/20: chọn tham số trên tập huấn luyện/kiểm định, báo cáo trên tập kiểm tra.
+- Đo cả containment và Jaccard.
+- Lọc mã khung (đoạn mã mẫu dùng chung như hàm đọc đầu vào) trước khi so khớp.
+- Ghi đủ thông tin tái lập: nguồn, phiên bản, mã băm file tải, seed, lệnh chạy.
+
 ## Tham số khuyến nghị
-Kết quả PHẦN 5 (experiments/run_grid.py, 160 cặp, lưới k thuộc {3,5,7,9,12} x w thuộc {4,6,8,10}):
+Kết quả PHẦN 5 trên bộ dữ liệu tự viết cũ (cần chạy lại trên dữ liệu CodeNet) (experiments/run_grid.py, 160 cặp, lưới k thuộc {3,5,7,9,12} x w thuộc {4,6,8,10}):
 - Khuyến nghị: k = 12, w = 10, ngưỡng tương đồng 0.5.
 - Mọi cấu hình đều đạt F1 = 1.0 trên bộ dữ liệu này, nên chọn theo: (1) ít dấu vân phải lưu (w = 10 cho khoảng 51 dấu vân/bài, bằng 45% so với w = 4); (2) khoảng cách lớn giữa điểm thấp nhất của cặp dương và điểm cao nhất của cặp âm (k = 12, w = 10: 0.60, so với 0.32 ở k = 5, w = 10).
 - Với k = 12, w = 10: điểm cặp dương từ 0.69 trở lên, cặp âm cao nhất khoảng 0.08, nên ngưỡng 0.5 nằm giữa khoảng an toàn. Bảo đảm phát hiện mọi đoạn trùng dài từ w + k - 1 = 21 token.
