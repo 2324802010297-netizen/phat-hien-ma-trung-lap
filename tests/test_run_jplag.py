@@ -9,23 +9,33 @@ from run_jplag import doc_ket_qua_zip, ten_phang, tong_hop  # noqa: E402
 
 
 def test_ten_phang():
-    assert ten_phang("dataset/rename/bai01.py") == "rename__bai01.py"
+    assert ten_phang("dataset/rename/1/p02239_s1.py") == "rename__1__p02239_s1.py"
+    assert ten_phang("dataset/original/p02239_s1.py") == "original__p02239_s1.py"
 
 
 def test_doc_ket_qua_zip(tmp_path):
+    tong_quan = {"failed_submission_names": [], "metrics": [
+        {"name": "AVG", "topComparisons": [{"first_submission": "a.py", "second_submission": "b.py",
+                                            "similarity": 0.6}]},
+        {"name": "MAX", "topComparisons": [{"first_submission": "a.py", "second_submission": "b.py",
+                                            "similarity": 0.75}]}]}
     duong_dan = tmp_path / "ket_qua.zip"
     with zipfile.ZipFile(duong_dan, "w") as z:
-        z.writestr("overview.json", "{}")
-        z.writestr("a.py-b.py.json", json.dumps({"id1": "a.py", "id2": "b.py", "similarity": 0.75}))
-        z.writestr("files\\a.py\\a.py.json", "{}")
-    diem = doc_ket_qua_zip(duong_dan)
-    assert diem == {frozenset(("a.py", "b.py")): 0.75}
+        z.writestr("overview.json", json.dumps(tong_quan))
+    _, diem = doc_ket_qua_zip(duong_dan)
+    assert diem["AVG"] == {frozenset(("a.py", "b.py")): 0.6}
+    assert diem["MAX"] == {frozenset(("b.py", "a.py")): 0.75}
 
 
 def test_tong_hop():
-    kieu = ["rename", "reorder", "comment", "deadcode", "khac"]
-    cap = [{"kieu": k, "nhan": "0" if k == "khac" else "1"} for k in kieu]
-    dong = tong_hop("jplag", cap, [1.0, 0.8, 1.0, 0.7, 0.1])
-    assert dong["f1"] == 1.0
-    assert dong["khoang_cach"] == 0.6
-    assert dong["diem_tb_reorder"] == 0.8
+    cap = [{"kieu": k, "muc": m, "nhan": "1"} for k in ["rename", "reorder", "comment", "deadcode"]
+           for m in "123"]
+    cap += [{"kieu": "cung_de", "muc": "", "nhan": "0"}, {"kieu": "khac_de", "muc": "", "nhan": "0"}]
+    diem = [0.9] * 11 + [0.3, 0.6, 0.1]
+    dong = tong_hop("jplag_avg", 0.5, diem, cap, diem, cap, 1.0)
+    assert dong["recall_deadcode_3"] == 0.0
+    assert dong["recall_deadcode"] == round(2 / 3, 4)
+    assert dong["recall_muc_3"] == 0.75
+    assert dong["fp_cung_de"] == 1 and dong["fp_khac_de"] == 0
+    assert dong["diem_am_cung_de_max"] == 0.6
+    assert dong["tp"] == 11 and dong["fn"] == 1

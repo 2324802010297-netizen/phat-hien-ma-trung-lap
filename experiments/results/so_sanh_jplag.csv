@@ -1,3 +1,4 @@
-cong_cu,nguong,precision,recall,f1,diem_duong_min,diem_am_max,khoang_cach,diem_tb_rename,diem_tb_reorder,diem_tb_comment,diem_tb_deadcode,diem_tb_khac
-nhom,0.6857,1.0,1.0,1.0,0.6857,0.0833,0.6024,1.0,0.8774,1.0,0.8236,0.0117
-jplag,0.6301,1.0,1.0,1.0,0.6301,0.1667,0.4635,1.0,0.788,1.0,0.8234,0.009
+cong_cu,nguong_chon_tren_xac_thuc,f1_xac_thuc,tp,fp,fn,tn,precision,recall,f1,recall_rename_1,recall_rename_2,recall_rename_3,recall_rename,recall_reorder_1,recall_reorder_2,recall_reorder_3,recall_reorder,recall_comment_1,recall_comment_2,recall_comment_3,recall_comment,recall_deadcode_1,recall_deadcode_2,recall_deadcode_3,recall_deadcode,recall_muc_1,recall_muc_2,recall_muc_3,diem_duong_min,diem_am_cung_de_max,fp_cung_de,diem_am_khac_de_max,fp_khac_de,thoi_gian_s
+nhom,0.5556,1.0,96,3,0,94,0.9697,1.0,0.9846,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.6,1.0,3,0.4667,0,0.81
+jplag_avg,0.4711,0.9948,91,1,5,96,0.9891,0.9479,0.9681,1.0,1.0,1.0,1.0,0.875,0.875,0.875,0.875,1.0,1.0,1.0,1.0,1.0,1.0,0.75,0.9167,0.9688,0.9688,0.9062,0.2373,0.88,1,0.3892,0,6.59
+jplag_max,0.5416,0.9948,91,1,5,96,0.9891,0.9479,0.9681,1.0,1.0,1.0,1.0,0.875,0.875,0.875,0.875,1.0,1.0,1.0,1.0,1.0,1.0,0.75,0.9167,0.9688,0.9688,0.9062,0.2692,0.9167,1,0.4865,0,6.59

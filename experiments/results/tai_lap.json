@@ -44,5 +44,25 @@
     "k": 7,
     "w": 10,
     "nguong": 0.5556
+  },
+  "jplag": {
+    "phien_ban": "4.3.0",
+    "file": "jplag-4.3.0-jar-with-dependencies.jar",
+    "lenh": "java -jar jplag-4.3.0-jar-with-dependencies.jar -l python3 --cluster-skip -n -1 -r <ket_qua> <thu_muc_bai>",
+    "do_nhay_token_toi_thieu": 12,
+    "do_do": [
+      "AVG",
+      "MAX"
+    ],
+    "so_file": 275,
+    "so_file_loi": 0,
+    "nguong_chon_tren_xac_thuc": {
+      "nhom": 0.5556,
+      "jplag_avg": 0.4711,
+      "jplag_max": 0.5416
+    },
+    "do_thoi_gian": "trung vi 3 lan, so sanh moi cap 37675 cap; JPlag gom khoi dong JVM, -n mac dinh (100); lan chay -n -1 de lay diem mat 57.3 s",
+    "java": "openjdk version \"17.0.18\" 2026-01-20",
+    "lenh_chay": "python experiments/run_jplag.py"
   }
 }
