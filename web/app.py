@@ -26,9 +26,9 @@ if os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING"):
 logger = logging.getLogger(LOGGER_NAME)
 logger.setLevel(logging.INFO)
 
-K = int(os.environ.get("K", "12"))
+K = int(os.environ.get("K", "7"))
 W = int(os.environ.get("W", "10"))
-THRESHOLD = float(os.environ.get("THRESHOLD", "0.5"))
+THRESHOLD = float(os.environ.get("THRESHOLD", "0.5556"))
 MAX_FILE_SIZE = 200 * 1024
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,50}$")
 

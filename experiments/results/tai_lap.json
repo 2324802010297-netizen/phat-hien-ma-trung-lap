@@ -1,0 +1,48 @@
+{
+  "python": "3.11.9",
+  "tree_sitter": "0.27.0",
+  "tree_sitter_python": "0.25.0",
+  "seed": 2024,
+  "lenh_chay": "python experiments/run_grid.py",
+  "nguon_du_lieu": "IBM Project CodeNet Python800 (dataset/nguon_du_lieu.csv)",
+  "so_file_goc": 120,
+  "so_file": 600,
+  "so_cap": 960,
+  "so_de_theo_tap": {
+    "huan_luyen": 24,
+    "xac_thuc": 8,
+    "kiem_tra": 8
+  },
+  "so_cap_theo_tap": {
+    "xac_thuc": 176,
+    "kiem_tra": 193
+  },
+  "luoi": {
+    "k": [
+      3,
+      5,
+      7,
+      9,
+      12,
+      15
+    ],
+    "w": [
+      2,
+      4,
+      6,
+      8,
+      10,
+      16
+    ],
+    "do_do": [
+      "containment",
+      "jaccard"
+    ]
+  },
+  "tham_so_chon": {
+    "do_do": "containment",
+    "k": 7,
+    "w": 10,
+    "nguong": 0.5556
+  }
+}

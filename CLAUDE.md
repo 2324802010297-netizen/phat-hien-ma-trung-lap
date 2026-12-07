@@ -48,7 +48,9 @@ Không tự thêm tính năng ngoài yêu cầu của phần đang làm.
 - Ghi đủ thông tin tái lập: nguồn, phiên bản, mã băm file tải, seed, lệnh chạy.
 
 ## Tham số khuyến nghị
-Kết quả PHẦN 5 trên bộ dữ liệu tự viết cũ (cần chạy lại trên dữ liệu CodeNet) (experiments/run_grid.py, 160 cặp, lưới k thuộc {3,5,7,9,12} x w thuộc {4,6,8,10}):
-- Khuyến nghị: k = 12, w = 10, ngưỡng tương đồng 0.5.
-- Mọi cấu hình đều đạt F1 = 1.0 trên bộ dữ liệu này, nên chọn theo: (1) ít dấu vân phải lưu (w = 10 cho khoảng 51 dấu vân/bài, bằng 45% so với w = 4); (2) khoảng cách lớn giữa điểm thấp nhất của cặp dương và điểm cao nhất của cặp âm (k = 12, w = 10: 0.60, so với 0.32 ở k = 5, w = 10).
-- Với k = 12, w = 10: điểm cặp dương từ 0.69 trở lên, cặp âm cao nhất khoảng 0.08, nên ngưỡng 0.5 nằm giữa khoảng an toàn. Bảo đảm phát hiện mọi đoạn trùng dài từ w + k - 1 = 21 token.
+Kết quả PHẦN 5B trên CodeNet (experiments/run_grid.py, seed 2024; 40 đề chia 24/8/8 theo nhom_goc, ở experiments/results/chia_tap.csv; lưới k thuộc {3,5,7,9,12,15} x w thuộc {2,4,6,8,10,16} x độ đo {containment, Jaccard}):
+- Khuyến nghị: độ đo containment (chia cho bài ít dấu vân hơn), k = 7, w = 10, ngưỡng 0.5556.
+- Chọn chỉ trên tập xác thực (176 cặp): 71/72 cấu hình có F1 trong khoảng 0.01 so với F1 cao nhất (1.0), nên xét tiếp khoảng cách an toàn (điểm thấp nhất cặp dương - điểm cao nhất cặp âm) rồi số dấu vân. k = 7, w = 10 có khoảng cách lớn nhất 0.222 (cặp dương thấp nhất 0.667, cặp âm cao nhất 0.444), khoảng 44 dấu vân/bài.
+- Ngưỡng đặt ở giữa khoảng tách tốt nhất (giữa điểm cặp dương thấp nhất và điểm liền dưới), không đặt sát điểm cặp dương.
+- Tập kiểm tra (193 cặp, chạy một lần): Precision 0.970, Recall 1.000, F1 0.985 (3 dương tính giả, đều là cặp cùng đề). Jaccard (k = 5, w = 2, ngưỡng 0.4724) đạt F1 0.995 nhưng cần khoảng 170 dấu vân/bài, nên giữ containment.
+- Bảo đảm phát hiện mọi đoạn trùng dài từ w + k - 1 = 16 token.

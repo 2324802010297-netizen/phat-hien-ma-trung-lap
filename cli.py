@@ -88,9 +88,9 @@ def main(argv=None):
     parser.add_argument("files", nargs="*", help="hai file .py can so sanh")
     parser.add_argument("--dir", help="thu muc chua cac bai can kiem tra")
     parser.add_argument("--ref", help="thu muc kho tham chieu (bai giai mau)")
-    parser.add_argument("--k", type=int, default=12, help="do dai k-gram")
+    parser.add_argument("--k", type=int, default=7, help="do dai k-gram")
     parser.add_argument("--w", type=int, default=10, help="kich thuoc cua so")
-    parser.add_argument("--threshold", type=float, default=0.5, help="nguong tuong dong (0-1)")
+    parser.add_argument("--threshold", type=float, default=0.5556, help="nguong tuong dong (0-1)")
     parser.add_argument("--csv", help="file CSV de luu ket qua")
     args = parser.parse_args(argv)
 

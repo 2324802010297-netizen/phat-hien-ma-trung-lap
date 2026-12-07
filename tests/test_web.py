@@ -47,7 +47,7 @@ def test_health(client):
     body = res.get_json()
     assert body["trang_thai"] == "ok"
     assert body["luu_tru"] == "local"
-    assert (body["k"], body["w"], body["nguong"]) == (12, 10, 0.5)
+    assert (body["k"], body["w"], body["nguong"]) == (7, 10, 0.5556)
 
 
 def test_cac_trang_html(client):
