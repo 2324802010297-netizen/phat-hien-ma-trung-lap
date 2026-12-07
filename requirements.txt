@@ -1,0 +1,10 @@
+tree-sitter
+tree-sitter-python
+flask
+gunicorn
+azure-cosmos
+azure-monitor-opentelemetry
+python-dotenv
+pytest
+pandas
+matplotlib
