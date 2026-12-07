@@ -64,8 +64,8 @@ web/             app.py (Flask), storage.py (MongoDB / Cosmos / local), template
 experiments/     chon_du_lieu.py, tao_bien_doi.py, run_grid.py, run_jplag.py, results/
 dataset/         original/, rename/, reorder/, comment/, deadcode/ (mỗi kiểu 3 mức), pairs.csv, nguon_du_lieu.csv
 samples/         3 file mẫu để thử CLI
-tests/           pytest (64 kiểm thử)
-docs/            hướng dẫn triển khai Render + Atlas
+tests/           pytest (66 kiểm thử)
+docs/            hướng dẫn triển khai Render + Atlas, chuẩn bị báo cáo
 render.yaml      cấu hình Render Web Service
 ```
 
@@ -130,7 +130,7 @@ curl.exe -H "X-API-Key: <khoa>" https://phat-hien-ma-trung-lap.onrender.com/api/
 | `/api/report/<ma_bai_tap>` | GET | Các cặp vượt ngưỡng trong một bài tập |
 | `/health` | GET | Trạng thái dịch vụ và kết nối database (200 hoặc 503) |
 
-Đầu vào bị kiểm tra: chỉ nhận `.py`, UTF-8, tối đa 200KB, không rỗng, đúng cú pháp; mã bài tập và tên nhóm chỉ gồm chữ không dấu, số, `_`, `-`. Sai thì trả 400 kèm thông báo tiếng Việt.
+Đầu vào bị kiểm tra: chỉ nhận `.py`, UTF-8, tối đa 200KB, không rỗng, đúng cú pháp; mã bài tập và tên nhóm chỉ gồm chữ không dấu, số, `_`, `-`. Sai thì trả 400 kèm thông báo tiếng Việt; mất kết nối database thì trả 503 (ứng dụng vẫn chạy và tự kết nối lại).
 
 ## 7. Nguồn dữ liệu
 
@@ -151,7 +151,6 @@ python experiments/run_jplag.py        # so sánh với JPlag 4.3.0 (cần tools
 ```
 
 Kết quả ở `experiments/results/` (CSV, biểu đồ PNG, `tai_lap.json` ghi phiên bản thư viện, seed, lệnh chạy).
-
 ## 9. Kết quả
 
 ### 9.1 Lưới k-w trên tập xác thực (containment, 176 cặp)
@@ -213,7 +212,18 @@ Chi tiết: `experiments/results/so_sanh_jplag.csv` và các biểu đồ `so_sa
 | (c) Khuyến nghị k, w và so sánh JPlag | `experiments/`, mục 9 ở trên |
 | (d) Dịch vụ web trên đám mây | `web/`, `render.yaml`, https://phat-hien-ma-trung-lap.onrender.com |
 
-## 12. Hướng phát triển
+## 12. Giới hạn của đề tài
+
+- Chạy trên Render + MongoDB Atlas thay cho Azure; code Cosmos DB và Application Insights chưa được kiểm chứng trên Azure thật.
+- Bộ dữ liệu nhỏ (40 đề, 120 bài gốc, tập kiểm tra 193 cặp của 8 đề); cặp dương do script tự sinh theo quy tắc, dễ hơn đạo văn thật.
+- Python800 không có user_id nên cặp âm cùng đề có thể là của cùng một người; cả 3 dương tính giả đều là cặp cùng đề.
+- Chỉ chuẩn hóa ở mức token: không bền với đổi `for` thành `while`, tách/gộp biểu thức, đổi thứ tự câu lệnh trong hàm.
+- Containment cho điểm cao khi bài rất ngắn nằm gọn trong bài dài; bài ít hơn k token không có dấu vân.
+- Mỗi lần nộp so với mọi bài cùng mã bài tập, chưa có chỉ mục ngược theo hash.
+- Một API key dùng chung, không phân quyền, không giới hạn tần suất; Atlas mở 0.0.0.0/0 vì Render free không có IP cố định.
+- Render free ngủ sau khoảng 15 phút không có truy cập, lần gọi đầu chậm vài chục giây.
+
+## 13. Hướng phát triển
 
 - Chuẩn hóa AST nâng cao (đổi `for` thành `while`, đảo thứ tự biểu thức giao hoán).
 - Chỉ mục ngược theo giá trị băm để không phải so với mọi bài khi kho lớn.

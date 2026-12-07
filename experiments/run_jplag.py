@@ -190,6 +190,7 @@ def main():
            "Recall theo muc cuong do (gop 4 kieu) - tap kiem tra",
            os.path.join(KET_QUA, "so_sanh_jplag_cuong_do.png"))
 
+    tai_lap = doc_tai_lap()
     tai_lap["jplag"] = {
         "phien_ban": PHIEN_BAN_JPLAG,
         "file": os.path.basename(FILE_JPLAG),

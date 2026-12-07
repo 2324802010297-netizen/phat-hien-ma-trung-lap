@@ -27,6 +27,8 @@ def client(mongo, monkeypatch):
 
 
 def test_tao_index(mongo):
+    assert mongo.container is None
+    assert mongo.ping()
     keys = [list(index["key"]) for index in mongo.container.list_indexes()]
     assert ["ma_bai_tap"] in keys
     assert mongo.container.database.name == "clonedb"
@@ -51,6 +53,46 @@ def test_health_mat_ket_noi(client, mongo, monkeypatch):
     body = res.get_json()
     assert body["trang_thai"] == "loi"
     assert body["co_so_du_lieu"] == "mat_ket_noi"
+
+
+class ClientHong:
+    def __init__(self):
+        self.hong = True
+        self.that = mongomock.MongoClient()
+
+    def __getitem__(self, name):
+        if self.hong:
+            raise pymongo.errors.ServerSelectionTimeoutError("het thoi gian")
+        return self.that[name]
+
+    @property
+    def admin(self):
+        if self.hong:
+            raise pymongo.errors.ServerSelectionTimeoutError("het thoi gian")
+        return self.that.admin
+
+
+def test_khoi_dong_khi_atlas_mat_ket_noi(monkeypatch):
+    monkeypatch.setenv("MONGODB_URI", "mongodb://127.0.0.1:1")
+    assert storage_module.get_storage().kind == "mongodb"
+
+    hong = ClientHong()
+    monkeypatch.setenv("API_KEY", API_KEY)
+    monkeypatch.setattr(web_app, "storage", MongoStorage("mongodb://gia-lap", client=hong))
+    c = web_app.app.test_client()
+    c.environ_base["HTTP_X_API_KEY"] = API_KEY
+
+    res = c.get("/health")
+    assert res.status_code == 503
+    assert res.get_json()["co_so_du_lieu"] == "mat_ket_noi"
+    for res in (c.get("/api/report/bt01"), submit(c, "bt01", "nhom1", sample("bai_goc.py"))):
+        assert res.status_code == 503
+        assert "cơ sở dữ liệu" in res.get_json()["loi"]
+
+    hong.hong = False
+    assert c.get("/health").status_code == 200
+    assert submit(c, "bt01", "nhom1", sample("bai_goc.py")).status_code == 200
+    assert c.get("/api/report/bt01").get_json()["so_bai"] == 1
 
 
 def test_submit_va_report_mongo(client):

@@ -33,7 +33,7 @@ Chương 6 - Giám sát
 18. Một lỗi đầu vào: nộp file không phải .py hoặc sai cú pháp → thông báo lỗi 400.
 
 Thực nghiệm
-19. `pytest` 64 passed.
+19. `pytest` 66 passed.
 20. Các biểu đồ trong `experiments/results/`: `heatmap_f1.png`, `heatmap_khoang_cach.png`, `do_ben_theo_cuong_do.png`, `am_tinh.png`, `so_sanh_jplag.png`, `so_sanh_jplag_cuong_do.png`.
 21. Ví dụ một cặp bài gốc và bài đổi tên trong `dataset/` để minh họa biến đổi.
 
@@ -42,15 +42,17 @@ Thực nghiệm
 1. Không chạy trên Azure như tên đề tài; thay bằng Render + MongoDB Atlas. Code Cosmos DB và Application Insights có nhưng chưa được kiểm chứng trên Azure thật.
 2. Bộ dữ liệu nhỏ: 40 đề, 120 bài gốc, tập kiểm tra 193 cặp (8 đề). Kết quả có độ biến động lớn, chưa đủ để khẳng định tổng quát.
 3. Cặp dương do script tự sinh (biến đổi có quy tắc), dễ hơn đạo văn thật; 71/72 cấu hình đạt F1 gần 1.0 trên tập xác thực, nên phải chọn tham số bằng khoảng cách an toàn.
-4. Python800 không có user_id: cặp âm "cùng đề" có thể thật ra cùng một người, và 3 dương tính giả đều là cặp cùng đề.
+4. Python800 không có user_id: cặp âm "cùng đề" có thể thật ra cùng một người, và 3 dương tính giả đều là cặp cùng đề. Kiểm tra từng cặp (containment k7 w10, không cặp nào giống hệt từng byte hay chỉ khác khoảng trắng/tên biến):
+   - `p02702_s988028401` và `p02702_s761273622`, điểm 1.0: giống nhau từng dòng, chỉ khác việc một bài có thêm `from numba import jit` và `@jit(nopython=True)`. Gần như chắc chắn cùng tác giả hoặc chép nhau, nên đây là lỗi nhãn của bộ dữ liệu chứ không phải lỗi phát hiện.
+   - `p03494_s409530365` và `p03494_s979470036`, điểm 0.577: đặt tên hàm, biến khác và tách hàm khác, nhưng cùng thuật toán và có đoạn giống nhau (`while` kiểm tra số chẵn, `list(map(lambda x: int(x / 2), ...))`). Có thể là chép rồi sửa, hoặc chỉ là cách viết phổ biến; không kết luận được.
+   - `p02709_s263761434` và `p02709_s762784575`, điểm 0.561: khác thật về lời giải, phần trùng chủ yếu là các hàm đọc đầu vào dựng sẵn (`I()`, `LI()`, `input = sys.stdin.readline`). Đây đúng là loại trùng mà chức năng lọc mã khung giải quyết.
 5. Chỉ chuẩn hóa ở mức token: không bền với đổi `for` thành `while`, tách/gộp biểu thức, đổi thứ tự câu lệnh bên trong hàm.
 6. Containment chia cho bài ít dấu vân hơn: bài rất ngắn nằm gọn trong bài dài sẽ có điểm cao; bài ít hơn k token không có dấu vân (điểm 0).
 7. Mỗi lần nộp bài phải đọc toàn bộ dấu vân của cùng mã bài tập rồi so từng bài (O(n)); kho lớn sẽ chậm. Chưa có chỉ mục ngược theo hash.
 8. Bảo mật đơn giản: một API key dùng chung, không phân quyền, không giới hạn tần suất; ai có key đều xem được báo cáo của mọi bài tập. Atlas mở 0.0.0.0/0 vì Render free không có IP cố định.
-9. Render free ngủ sau khoảng 15 phút không có truy cập, lần gọi đầu chậm vài chục giây; phải nhờ UptimeRobot giữ thức. Khi khởi động, nếu Atlas không kết nối được lúc tạo index thì ứng dụng không lên (thay vì chạy và báo 503 ở /health).
+9. Render free ngủ sau khoảng 15 phút không có truy cập, lần gọi đầu chậm vài chục giây; phải nhờ UptimeRobot giữ thức. Nếu Atlas mất kết nối, ứng dụng vẫn chạy: `/health` và API trả 503, index được tạo ở lần kết nối thành công đầu tiên.
 10. Kiểm thử MongoDB dùng mongomock, không chạy với Atlas thật trong pytest; kiểm tra trên cloud làm thủ công.
 11. Mã khung chỉ một file cho mỗi bài tập (nộp lại thì thay thế).
-
 ## 3. Câu hỏi giảng viên dễ hỏi và gợi ý trả lời
 
 **Đề tài ghi Azure, sao lại dùng Render?**
@@ -63,7 +65,7 @@ PaaS: nhóm chỉ đưa code và lệnh build/start (render.yaml); Render lo má
 Mỗi bài nộp là một document có mảng dấu vân dài khác nhau, đọc ghi theo `ma_bai_tap`; document JSON khớp tự nhiên, không cần join. Index theo `ma_bai_tap` để truy vấn nhanh mọi bài của một bài tập.
 
 **Không lưu mã nguồn thì có khôi phục được mã từ dấu vân không?**
-Không: chỉ lưu 64 bit đầu của MD5 trên k-gram đã chuẩn hóa (tên đã thành V, hằng số thành C), và chỉ giữ một phần nhỏ k-gram sau winnowing. Thông tin tên biến, hằng số đã mất trước khi băm.
+Không khôi phục được toàn bộ bài. Dấu vân là 64 bit đầu của MD5 trên k-gram đã chuẩn hóa (tên thành V, hằng số thành C, bỏ chú thích), và chỉ giữ một phần nhỏ k-gram sau winnowing. Vì số k-gram đã chuẩn hóa có thể có không nhiều, người có dấu vân vẫn có thể thử băm các k-gram phổ biến để đoán lại vài đoạn cấu trúc (dạng `V = V ( C )`); nhưng tên biến, hằng số, chú thích và thứ tự đầy đủ của bài thì không lấy lại được. Đây là giảm thiểu dữ liệu, không phải bảo đảm về mặt mật mã.
 
 **Sao dùng MD5, MD5 không an toàn mà?**
 MD5 ở đây chỉ để phân bố đều giá trị băm, không dùng cho bảo mật. Đề yêu cầu không dùng `hash()` của Python vì nó thay đổi giữa các lần chạy (hash randomization), làm dấu vân không tái lập được. Xác suất trùng 64 bit là không đáng kể.

@@ -125,40 +125,59 @@ class CosmosStorage:
         self.skeletons.upsert_item(_clean(doc, SKELETON_FIELDS))
 
 
+class StorageUnavailable(Exception):
+    pass
+
+
 class MongoStorage:
     kind = "mongodb"
 
     def __init__(self, uri, client=None):
-        if client is None:
+        self.uri = uri
+        self.client = client
+        self.container = None
+        self.skeletons = None
+
+    def _run(self, action):
+        from pymongo.errors import PyMongoError
+
+        try:
+            if self.container is None:
+                self._connect()
+            return action()
+        except PyMongoError as error:
+            raise StorageUnavailable(type(error).__name__) from error
+
+    def _connect(self):
+        if self.client is None:
             from pymongo import MongoClient
 
-            client = MongoClient(uri, serverSelectionTimeoutMS=5000)
-        self.client = client
-        database = client["clonedb"]
+            self.client = MongoClient(self.uri, serverSelectionTimeoutMS=5000)
+        database = self.client["clonedb"]
+        database["submissions"].create_index("ma_bai_tap")
+        database["skeletons"].create_index("ma_bai_tap", unique=True)
         self.container = database["submissions"]
         self.skeletons = database["skeletons"]
-        self.container.create_index("ma_bai_tap")
-        self.skeletons.create_index("ma_bai_tap", unique=True)
 
     def ping(self):
-        self.client.admin.command("ping")
-        return True
+        return self._run(lambda: bool(self.client.admin.command("ping")))
 
     def list_by_assignment(self, ma_bai_tap):
-        items = self.container.find({"ma_bai_tap": ma_bai_tap}, {"_id": 0})
+        items = self._run(lambda: list(self.container.find({"ma_bai_tap": ma_bai_tap}, {"_id": 0})))
         return [_clean(item) for item in items]
 
     def save(self, doc):
-        self.container.insert_one(_clean(doc))
+        self._run(lambda: self.container.insert_one(_clean(doc)))
 
     def get_skeleton(self, ma_bai_tap):
-        item = self.skeletons.find_one({"ma_bai_tap": ma_bai_tap}, {"_id": 0})
+        item = self._run(lambda: self.skeletons.find_one({"ma_bai_tap": ma_bai_tap}, {"_id": 0}))
         if item is None:
             return None
         return _clean(item, SKELETON_FIELDS)
 
     def save_skeleton(self, doc):
-        self.skeletons.replace_one({"ma_bai_tap": doc["ma_bai_tap"]}, _clean(doc, SKELETON_FIELDS), upsert=True)
+        self._run(lambda: self.skeletons.replace_one(
+            {"ma_bai_tap": doc["ma_bai_tap"]}, _clean(doc, SKELETON_FIELDS), upsert=True))
 
 
 def get_storage():

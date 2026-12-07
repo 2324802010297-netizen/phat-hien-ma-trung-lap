@@ -10,13 +10,13 @@ from datetime import datetime, timezone
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
-from werkzeug.exceptions import RequestEntityTooLarge
+from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 
 from core.compare import matched_regions, similarity
 from core.normalizer import normalize
 from core.tokenizer import CodeParseError, tokenize
 from core.winnowing import fingerprint_tokens
-from web.storage import get_storage, make_document, make_skeleton
+from web.storage import StorageUnavailable, get_storage, make_document, make_skeleton
 
 load_dotenv()
 
@@ -69,6 +69,22 @@ def handle_input_error(error):
 @app.errorhandler(RequestEntityTooLarge)
 def handle_too_large(error):
     return jsonify({"loi": "Dữ liệu gửi lên quá lớn (mỗi file tối đa 200KB)."}), 400
+
+
+@app.errorhandler(StorageUnavailable)
+def handle_storage_error(error):
+    write_log(logging.ERROR, "mat_ket_noi_db", duong_dan=request.path, loi=str(error))
+    return jsonify({"loi": "Không kết nối được cơ sở dữ liệu, vui lòng thử lại sau."}), 503
+
+
+@app.errorhandler(HTTPException)
+def handle_http_error(error):
+    if error.code >= 500:
+        original = getattr(error, "original_exception", None) or error
+        write_log(logging.ERROR, "loi_may_chu", duong_dan=request.path, loi=type(original).__name__)
+    if not request.path.startswith("/api/"):
+        return error
+    return jsonify({"loi": f"Máy chủ báo lỗi {error.code}."}), error.code
 
 
 def read_code(field):

@@ -266,8 +266,14 @@ def main():
         "tham_so_chon": {"do_do": tot["do_do"], "k": int(tot["k"]), "w": int(tot["w"]),
                          "nguong": float(tot["nguong"])},
     }
-    with open(os.path.join(KET_QUA, "tai_lap.json"), "w", encoding="utf-8") as f:
-        json.dump(tai_lap, f, ensure_ascii=False, indent=2)
+    duong_dan = os.path.join(KET_QUA, "tai_lap.json")
+    cu = {}
+    if os.path.exists(duong_dan):
+        with open(duong_dan, encoding="utf-8") as f:
+            cu = json.load(f)
+    cu.update(tai_lap)
+    with open(duong_dan, "w", encoding="utf-8") as f:
+        json.dump(cu, f, ensure_ascii=False, indent=2)
 
     pd.set_option("display.width", 200)
     cot_in = ["do_do", "k", "w", "nguong", "precision", "recall", "f1", "so_dau_van_tb", "khoang_cach"]

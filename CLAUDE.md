@@ -16,7 +16,7 @@ Nền tảng triển khai (PHẦN 9-ALT): chuyển từ Azure sang Render + Mong
 - Ch.5 Sử dụng dịch vụ: Flask + gunicorn chạy trên Render Web Service (PaaS, gói free), cấu hình trong render.yaml.
 - Ch.6 Giám sát: log JSON một dòng ra stdout xem trên Render Logs, endpoint /health (kèm trạng thái kết nối database), UptimeRobot ping /health, xử lý lỗi đầu vào.
 Thứ tự chọn nơi lưu: MONGODB_URI, rồi COSMOS_ENDPOINT + COSMOS_KEY, rồi JSON local (data_local/).
-Công nghệ được phép: Python 3.11, tree-sitter, Flask, gunicorn, pymongo, mongomock (chỉ để test), azure-cosmos, azure-monitor-opentelemetry, pandas, matplotlib, pytest, JPlag.
+Công nghệ được phép: Python 3.11, tree-sitter, Flask, gunicorn, python-dotenv, pymongo, mongomock (chỉ để test), azure-cosmos, azure-monitor-opentelemetry, pandas, matplotlib, pytest, JPlag.
 KHÔNG được làm: Docker, Kubernetes, Azure Functions, máy ảo/IaaS, Blob Storage, React/Vue hay framework giao diện, đăng ký/đăng nhập người dùng, AI/machine learning, ngôn ngữ khác ngoài Python, CI/CD, chuẩn hóa AST nâng cao (chỉ ghi vào hướng phát triển).
 Không tự thêm tính năng ngoài yêu cầu của phần đang làm.
 

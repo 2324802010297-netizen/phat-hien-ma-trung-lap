@@ -6,3 +6,6 @@ __pycache__/
 data_local/
 tools/*.jar
 dataset/raw/
+.mcp.json
+figma_make/
+.claude/

@@ -64,9 +64,6 @@
       oToast.firstElementChild.textContent = text;
       oToast.hidden = false;
     }
-    function hienLoi(data) {
-      thongBao(data.loi || "Có lỗi xảy ra.", true);
-    }
 
     async function goiApi(url, options, nut) {
       options = options || {};
@@ -74,8 +71,8 @@
       if (nut) nut.disabled = true;
       try {
         const res = await fetch(url, options);
-        const data = await res.json();
-        if (!res.ok) { hienLoi(data); return null; }
+        const data = await res.json().catch(function () { return {}; });
+        if (!res.ok) { thongBao(data.loi || "Máy chủ báo lỗi " + res.status + ".", true); return null; }
         oToast.hidden = true;
         return data;
       } catch (e) {

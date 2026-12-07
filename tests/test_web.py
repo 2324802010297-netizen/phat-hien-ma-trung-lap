@@ -145,6 +145,13 @@ def test_report_ma_khong_hop_le(client):
     assert body["so_bai"] == 0 and body["cap_trung"] == []
 
 
+def test_loi_api_tra_ve_json(client):
+    for url in ("/api/report/..%2Fx", "/api/khong-co"):
+        res = client.get(url)
+        assert res.status_code == 404 and "loi" in res.get_json()
+    assert "loi" in client.get("/api/submit").get_json()
+
+
 def test_health_va_trang_khong_can_key(raw_client):
     for url in ("/health", "/", "/so-sanh", "/bao-cao"):
         assert raw_client.get(url).status_code == 200
