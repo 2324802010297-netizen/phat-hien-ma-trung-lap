@@ -81,23 +81,25 @@ def chon_khuyen_nghi(bang):
     return it_dau_van.sort_values(["khoang_cach", "f1"], ascending=False).iloc[0]
 
 
-def ve_heatmap(bang, duong_dan):
-    luoi = bang.pivot(index="k", columns="w", values="f1")
-    fig, ax = plt.subplots(figsize=(6, 4.5))
-    anh = ax.imshow(luoi.values, cmap="Blues", vmin=max(0.0, luoi.values.min() - 0.05), vmax=1.0)
+def ve_heatmap(bang, cot, tieu_de, nhan_mau, vmin, vmax, duong_dan, chu_thich=None):
+    luoi = bang.pivot(index="k", columns="w", values=cot)
+    fig, ax = plt.subplots(figsize=(6, 4.8))
+    anh = ax.imshow(luoi.values, cmap="Blues", vmin=vmin, vmax=vmax)
     ax.set_xticks(range(len(luoi.columns)), labels=luoi.columns)
     ax.set_yticks(range(len(luoi.index)), labels=luoi.index)
     ax.set_xlabel("w (kich thuoc cua so)")
     ax.set_ylabel("k (do dai k-gram)")
-    ax.set_title("F1 tot nhat theo k va w")
-    nguong_mau = (anh.norm.vmin + anh.norm.vmax) / 2
+    ax.set_title(tieu_de)
+    nguong_mau = (vmin + vmax) / 2
     for i in range(len(luoi.index)):
         for j in range(len(luoi.columns)):
             gia_tri = luoi.values[i, j]
             mau = "white" if gia_tri > nguong_mau else "#1a1a1a"
             ax.text(j, i, f"{gia_tri:.3f}", ha="center", va="center", color=mau, fontsize=9)
-    fig.colorbar(anh, ax=ax, label="F1")
-    fig.tight_layout()
+    fig.colorbar(anh, ax=ax, label=nhan_mau)
+    if chu_thich:
+        fig.text(0.5, 0.02, chu_thich, ha="center", fontsize=10, style="italic")
+    fig.tight_layout(rect=(0, 0.05 if chu_thich else 0, 1, 1))
     fig.savefig(duong_dan, dpi=150)
     plt.close(fig)
 
@@ -131,7 +133,12 @@ def main():
     bang.to_csv(os.path.join(KET_QUA, "grid.csv"), index=False)
 
     tot = chon_khuyen_nghi(bang)
-    ve_heatmap(bang, os.path.join(KET_QUA, "heatmap_f1.png"))
+    chu_thich_f1 = "F1 = 1.0 o moi cau hinh" if (bang["f1"] == 1.0).all() else None
+    ve_heatmap(bang, "f1", "F1 tot nhat theo k va w", "F1", 0.5, 1.0,
+               os.path.join(KET_QUA, "heatmap_f1.png"), chu_thich_f1)
+    ve_heatmap(bang, "khoang_cach", "Khoang cach an toan theo k va w", "Khoang cach an toan",
+               0.0, 1.0, os.path.join(KET_QUA, "heatmap_khoang_cach.png"),
+               "Diem thap nhat cap duong - diem cao nhat cap am")
     ve_theo_kieu(tot, os.path.join(KET_QUA, "theo_kieu_bien_doi.png"))
 
     pd.set_option("display.width", 200)
