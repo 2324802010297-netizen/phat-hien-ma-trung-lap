@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Nộp bài{% endblock %}
+{% block content %}
+<h2>Nộp bài</h2>
+<form id="form-nop">
+  <label>Mã bài tập <input name="ma_bai_tap" required maxlength="50" placeholder="vd: bt01"></label>
+  <label>Tên nhóm <input name="nhom" required maxlength="50" placeholder="vd: nhom01"></label>
+  <label>File mã nguồn (.py) <input type="file" name="file" accept=".py" required></label>
+  <button type="submit">Nộp bài</button>
+</form>
+<div id="ket-qua"></div>
+{% endblock %}
+{% block script %}
+<script>
+  document.getElementById("form-nop").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const out = document.getElementById("ket-qua");
+    out.className = "thong-bao";
+    out.textContent = "Đang xử lý...";
+    const res = await fetch("/api/submit", {method: "POST", body: new FormData(this)});
+    const data = await res.json();
+    if (!res.ok) return hienLoi(out, data);
+    out.innerHTML = "";
+    const p = document.createElement("p");
+    p.textContent = "Đã nộp bài, lưu " + data.so_dau_van + " dấu vân. Ngưỡng: " + phanTram(data.nguong) + ".";
+    out.appendChild(p);
+    if (data.trung.length === 0) {
+      out.className = "thong-bao ok";
+      out.appendChild(document.createTextNode("Không có bài nào trùng vượt ngưỡng."));
+      return;
+    }
+    out.className = "thong-bao canh-bao";
+    const table = document.createElement("table");
+    table.innerHTML = "<tr><th>Nhóm</th><th>File</th><th>Ngày nộp</th><th>Tương đồng</th></tr>";
+    data.trung.forEach(function (t) {
+      const row = table.insertRow();
+      [t.nhom, t.ten_file, t.ngay_nop, phanTram(t.do_tuong_dong)].forEach(function (v) {
+        row.insertCell().textContent = v;
+      });
+    });
+    out.appendChild(table);
+  });
+</script>
+{% endblock %}

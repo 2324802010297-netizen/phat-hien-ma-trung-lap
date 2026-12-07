@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}So sánh 2 file{% endblock %}
+{% block content %}
+<h2>So sánh 2 file</h2>
+<p class="ghi-chu">Mã nguồn chỉ hiển thị trên trình duyệt của bạn; máy chủ chỉ tính dấu vân và không lưu gì.</p>
+<form id="form-so-sanh">
+  <label>File A (.py) <input type="file" name="file_a" accept=".py" required></label>
+  <label>File B (.py) <input type="file" name="file_b" accept=".py" required></label>
+  <button type="submit">So sánh</button>
+</form>
+<div id="ket-qua"></div>
+<div class="hai-cot">
+  <div><h3 id="ten-a"></h3><pre id="ma-a"></pre></div>
+  <div><h3 id="ten-b"></h3><pre id="ma-b"></pre></div>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+  function hienMa(pre, text, ranges) {
+    pre.innerHTML = "";
+    text.split(/\r?\n/).forEach(function (line, i) {
+      const so = i + 1;
+      const div = document.createElement("div");
+      div.className = "dong";
+      if (ranges.some(function (r) { return so >= r[0] && so <= r[1]; })) div.className += " trung";
+      const num = document.createElement("span");
+      num.className = "so-dong";
+      num.textContent = so;
+      div.appendChild(num);
+      div.appendChild(document.createTextNode(line || " "));
+      pre.appendChild(div);
+    });
+  }
+
+  document.getElementById("form-so-sanh").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const out = document.getElementById("ket-qua");
+    const fileA = this.file_a.files[0];
+    const fileB = this.file_b.files[0];
+    out.className = "thong-bao";
+    out.textContent = "Đang so sánh...";
+    const res = await fetch("/api/compare", {method: "POST", body: new FormData(this)});
+    const data = await res.json();
+    if (!res.ok) return hienLoi(out, data);
+    const vuot = data.do_tuong_dong >= data.nguong;
+    out.className = "thong-bao " + (vuot ? "canh-bao" : "ok");
+    out.textContent = "Độ tương đồng: " + phanTram(data.do_tuong_dong)
+      + (vuot ? " (vượt ngưỡng " : " (dưới ngưỡng ") + phanTram(data.nguong) + "). Dòng trùng được tô màu.";
+    document.getElementById("ten-a").textContent = data.file_a;
+    document.getElementById("ten-b").textContent = data.file_b;
+    hienMa(document.getElementById("ma-a"), await fileA.text(), data.dong_trung_a);
+    hienMa(document.getElementById("ma-b"), await fileB.text(), data.dong_trung_b);
+  });
+</script>
+{% endblock %}

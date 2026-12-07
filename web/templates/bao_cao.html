@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Báo cáo{% endblock %}
+{% block content %}
+<h2>Báo cáo theo mã bài tập</h2>
+<form id="form-bao-cao">
+  <label>Mã bài tập <input name="ma_bai_tap" required maxlength="50" placeholder="vd: bt01"></label>
+  <button type="submit">Xem báo cáo</button>
+</form>
+<div id="ket-qua"></div>
+{% endblock %}
+{% block script %}
+<script>
+  document.getElementById("form-bao-cao").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const out = document.getElementById("ket-qua");
+    const ma = this.ma_bai_tap.value.trim();
+    out.className = "thong-bao";
+    out.textContent = "Đang tải...";
+    const res = await fetch("/api/report/" + encodeURIComponent(ma));
+    const data = await res.json();
+    if (!res.ok) return hienLoi(out, data);
+    out.innerHTML = "";
+    const p = document.createElement("p");
+    p.textContent = "Bài tập " + data.ma_bai_tap + ": " + data.so_bai + " bài đã nộp, "
+      + data.cap_trung.length + " cặp vượt ngưỡng " + phanTram(data.nguong) + ".";
+    out.appendChild(p);
+    if (data.cap_trung.length === 0) {
+      out.className = "thong-bao ok";
+      return;
+    }
+    out.className = "thong-bao canh-bao";
+    const table = document.createElement("table");
+    table.innerHTML = "<tr><th>Nhóm A</th><th>File A</th><th>Nhóm B</th><th>File B</th><th>Tương đồng</th></tr>";
+    data.cap_trung.forEach(function (c) {
+      const row = table.insertRow();
+      [c.bai_a.nhom, c.bai_a.ten_file, c.bai_b.nhom, c.bai_b.ten_file, phanTram(c.do_tuong_dong)].forEach(function (v) {
+        row.insertCell().textContent = v;
+      });
+    });
+    out.appendChild(table);
+  });
+</script>
+{% endblock %}
