@@ -14,7 +14,7 @@ Gói free của Render không có địa chỉ IP ra cố định, nên Atlas ph
 
 Mở cho mọi IP vẫn an toàn ở mức đồ án vì Atlas luôn bắt buộc TLS và mật khẩu; chuỗi kết nối chỉ nằm trong biến môi trường, không có trong code.
 
-## Bước 2. Đẩy code lên GitHub (repo riêng tư)
+## Bước 2. Đẩy code lên GitHub
 
 1. Kiểm tra các file bí mật và file lớn không bị đưa lên. Chạy trong thư mục dự án:
 
@@ -27,7 +27,7 @@ Mở cho mọi IP vẫn an toàn ở mức đồ án vì Atlas luôn bắt buộ
 
 2. Vào https://github.com/new:
    - Repository name: `phat-hien-ma-trung-lap`
-   - Chọn **Private**.
+   - Chọn **Private** hoặc **Public**. Repo của nhóm để Public; đã kiểm tra code và toàn bộ lịch sử git không chứa khóa hay chuỗi kết nối.
    - Không tích "Add a README", không thêm .gitignore hay license (repo phải trống).
    - Bấm **Create repository**.
 
