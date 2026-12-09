@@ -65,7 +65,6 @@ experiments/     chon_du_lieu.py, tao_bien_doi.py, run_grid.py, run_jplag.py, re
 dataset/         original/, rename/, reorder/, comment/, deadcode/ (mỗi kiểu 3 mức), pairs.csv, nguon_du_lieu.csv
 samples/         3 file mẫu để thử CLI
 tests/           pytest (66 kiểm thử)
-docs/            hướng dẫn triển khai Render + Atlas, chuẩn bị báo cáo
 render.yaml      cấu hình Render Web Service
 ```
 

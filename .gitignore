@@ -6,7 +6,3 @@ __pycache__/
 data_local/
 tools/*.jar
 dataset/raw/
-docs/*.docx
-docs/*.pptx
-docs/*.pdf
-docs/hinh_anh/
