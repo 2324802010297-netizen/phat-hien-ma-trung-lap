@@ -86,6 +86,6 @@ render.yaml    cấu hình Render Web Service
 
 | Họ tên | MSSV | Phần việc |
 |---|---|---|
-| Nguyễn Hoàng Nhật Nam | 2324802010297 | |
-| Mai Hoàng Tiến Phương | 2324802010104 | |
-| Trịnh Trọng Đại | 2324802010190 | |
+| Nguyễn Hoàng Nhật Nam | 2324802010297 | Nhóm trưởng. Điều phối nhóm; triển khai trên đám mây (Render, MongoDB Atlas); bảo mật (API key, biến môi trường, phân quyền CSDL); giám sát (/health, log, UptimeRobot) |
+| Mai Hoàng Tiến Phương | 2324802010104 | Lõi thuật toán (tách token bằng tree-sitter, chuẩn hóa, k-gram, winnowing, so khớp); công cụ dòng lệnh; kiểm thử tự động |
+| Trịnh Trọng Đại | 2324802010190 | Bộ dữ liệu CodeNet và các phép biến đổi; thực nghiệm chọn k, w; so sánh với JPlag; thiết kế giao diện web |
