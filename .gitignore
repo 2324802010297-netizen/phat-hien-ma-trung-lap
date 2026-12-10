@@ -6,3 +6,5 @@ __pycache__/
 data_local/
 tools/*.jar
 dataset/raw/
+.claude/
+CLAUDE.md
