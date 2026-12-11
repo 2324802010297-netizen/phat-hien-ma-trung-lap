@@ -1,0 +1,13 @@
+file_a,file_b,kieu,ma_de,nhan,containment,jaccard_tham_khao,du_doan,dung,ghi_chu
+dataset/original/p02702_s761273622.py,dataset/ngoai_nhom/copy_01.py,ngoai_nhom,p02702,1,0.5862,0.3864,1,1,
+dataset/original/p02779_s091909427.py,dataset/ngoai_nhom/copy_02.py,ngoai_nhom,p02779,1,0.9091,0.7407,1,1,
+dataset/original/p02913_s594470863.py,dataset/ngoai_nhom/copy_03.py,ngoai_nhom,p02913,1,0.871,0.75,1,1,
+dataset/original/p03283_s867833271.py,dataset/ngoai_nhom/copy_04.py,ngoai_nhom,p03283,1,0.7308,0.5758,1,1,
+dataset/original/p03494_s409530365.py,dataset/ngoai_nhom/copy_05.py,ngoai_nhom,p03494,1,0.6522,0.4412,1,1,
+dataset/original/p03835_s302303468.py,dataset/ngoai_nhom/copy_06.py,ngoai_nhom,p03835,1,0.7037,0.5278,1,1,
+dataset/original/p02702_s953505982.py,dataset/original/p02702_s761273622.py,cung_de,p02702,0,0.2812,0.1475,0,1,
+dataset/original/p02779_s772538959.py,dataset/original/p02779_s091909427.py,cung_de,p02779,0,0.2667,0.1212,0,1,
+dataset/original/p02913_s133109169.py,dataset/original/p02913_s594470863.py,cung_de,p02913,0,0.1613,0.05,0,1,
+dataset/original/p03283_s867833271.py,dataset/original/p03283_s304977585.py,cung_de,p03283,0,0.3846,0.1786,0,1,
+dataset/original/p03494_s409530365.py,dataset/original/p03494_s331770346.py,cung_de,p03494,0,0.1111,0.0476,0,1,
+dataset/original/p03835_s135982640.py,dataset/original/p03835_s302303468.py,cung_de,p03835,0,0.3043,0.1628,0,1,

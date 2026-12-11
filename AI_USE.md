@@ -9,4 +9,6 @@ Nhóm 23, đồ án Điện toán đám mây. Bảng dưới đây khai báo cá
 | Figma Make | Dựng bản thiết kế giao diện | Đại | Đối chiếu giao diện thật trên Render với bản thiết kế |
 | Claude (chat) | Hướng dẫn từng bước thao tác Git và GitHub, soạn nội dung experiments/README.md và AI_USE.md | Đại | Đối chiếu lệnh và nội dung với kết quả trên máy, mã nguồn các script và README gốc của nhóm; nhóm trưởng xem lại khi review pull request |
 
+ChatGPT: người ngoài nhóm dùng để tạo bản ngụy trang ban đầu cho tập dataset/ngoai_nhom, sau đó tự sửa thêm bằng tay; xem dataset/ngoai_nhom/README.md
+
 Ghi chú: các commit có dòng Co-Authored-By là commit có dùng Claude Code, nhóm giữ nguyên các dòng này.
