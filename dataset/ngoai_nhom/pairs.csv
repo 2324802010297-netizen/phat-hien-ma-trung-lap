@@ -1,0 +1,13 @@
+file_a,file_b,kieu,nhan,ma_de
+dataset/original/p02702_s761273622.py,dataset/ngoai_nhom/copy_01.py,ngoai_nhom,1,p02702
+dataset/original/p02779_s091909427.py,dataset/ngoai_nhom/copy_02.py,ngoai_nhom,1,p02779
+dataset/original/p02913_s594470863.py,dataset/ngoai_nhom/copy_03.py,ngoai_nhom,1,p02913
+dataset/original/p03283_s867833271.py,dataset/ngoai_nhom/copy_04.py,ngoai_nhom,1,p03283
+dataset/original/p03494_s409530365.py,dataset/ngoai_nhom/copy_05.py,ngoai_nhom,1,p03494
+dataset/original/p03835_s302303468.py,dataset/ngoai_nhom/copy_06.py,ngoai_nhom,1,p03835
+dataset/original/p02702_s953505982.py,dataset/original/p02702_s761273622.py,cung_de,0,p02702
+dataset/original/p02779_s772538959.py,dataset/original/p02779_s091909427.py,cung_de,0,p02779
+dataset/original/p02913_s133109169.py,dataset/original/p02913_s594470863.py,cung_de,0,p02913
+dataset/original/p03283_s867833271.py,dataset/original/p03283_s304977585.py,cung_de,0,p03283
+dataset/original/p03494_s409530365.py,dataset/original/p03494_s331770346.py,cung_de,0,p03494
+dataset/original/p03835_s135982640.py,dataset/original/p03835_s302303468.py,cung_de,0,p03835
